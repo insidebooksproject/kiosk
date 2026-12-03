@@ -404,10 +404,16 @@ After `deploy` moved to `201d796` the same day, two restarts gave it every
 tile: the first ran the update (2 minutes, including shippy-gui), the
 second started the launcher with the new tiles. The print server, CUPS and
 the label watcher run; 435 MB used at the tiles. Updated again to `1fafee0`
-(one "Printer" status chip) the same day. It has no shipping or log-share
-config, so the three shipping tiles fail until they are added (rerun
-`setup.sh` with a secrets directory). Its stick still holds the Wi-Fi
+(one "Printer" status chip) the same day. Its stick still holds the Wi-Fi
 passwords, admin password hash and tailnet station key.
+
+It has the real shipping config since 2026-12-03 (at `a9298c2`): a shipping
+laptop's `config.ini`, with `url` set to the server's tailnet name
+(`http://ibp-server.tail9e3f62.ts.net/api`, which it reaches), staged as
+`~/secrets/shippy.ini` and installed by `sudo sh
+/var/lib/ibp-kiosk/update/src/setup.sh ~/secrets` (exit 0; the staged copy
+deleted after). The shipping tiles haven't been tried on it yet, and it has
+no log share (`log-upload.conf`).
 
 ### MacBook `ibp-bilbo` (model A1278)
 
@@ -416,14 +422,20 @@ Reinstalled from the stick 2026-11-25 and checked over SSH
 Wi-Fi are both up, it joined the IBP tailnet as `ibp-bilbo`, and the boot
 updater brought it to the current `deploy`. It is at IBP, with `ibp-frodo`
 (as of 2026-11-28); its IBP server chip has not been checked there.
-shippy-gui's config on the machine has the real Google Maps key (Bitwarden
-`Google Maps API (IBP)`, set by hand 2026-11-25); its IBP and EasyPost keys
-and all of shippy's are still placeholders. The first update with the
-shared config copies shippy-gui's (with that key) to
-`/home/kiosk/.config/shippy/config.ini` for all three tiles.
+
+It has the real shipping config since 2026-12-03 (at `a9298c2`), installed
+the same way as `ibp-frodo`'s, from the same file; it reaches the server by
+its tailnet name. Ship Manual bought postage and printed the label on it
+that day, end to end: the first shipment from a station, and the first
+check of the PM-2411-BT on this machine. Ship Individual hasn't been tried,
+and it has no log share. The config it had before (placeholders apart from
+the Google Maps key, copied from shippy-gui's by the first update with the
+shared config) is next to the new one as `config.ini.bak-20261203-114533`.
+SSH as `ibp` at `100.85.103.58` takes jstarr's pop-os key (from the build)
+and jstarr-laptop's (appended to `authorized_keys` by hand, 2026-12-03).
 
 Closing the lid shuts it down (checked 2026-11-26). Not yet checked on it:
-the label printer and the Broadcom driver step's log. The stick still holds
+the Broadcom driver step's log. The stick still holds
 the Wi-Fi passwords, the Tailscale key and the admin password hash.
 
 Its install stick (the 14.6 GB USB flash drive as written 2026-11-25 from
