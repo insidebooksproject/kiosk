@@ -28,7 +28,8 @@
 #                                    (all three shipping tiles). The old
 #                                    KIOSK_SHIPPY_GUI_CONFIG is used only
 #                                    when this is unset or empty
-#   KIOSK_LOG_SHARE                  Samba share for the logs, //host/share
+#   KIOSK_LOG_SHARE                  Samba share for the logs, //host/share, e.g.
+#                                    //ibp-server.tail9e3f62.ts.net/ibp-logs-<station>
 #   KIOSK_LOG_USER, KIOSK_LOG_PASSWORD
 #
 # KIOSK_TEST=1 builds a test ISO with no real secrets: admin password
@@ -133,7 +134,7 @@ if [ "$test_mode" != 1 ]; then
     fi
     ask_optional KIOSK_SHIPPY_CONFIG "KIOSK_SHIPPY_CONFIG: path to the shipping apps' config.ini (empty to leave it out)"
     [ -z "$KIOSK_SHIPPY_CONFIG" ] || [ -s "$KIOSK_SHIPPY_CONFIG" ] || die "no file at $KIOSK_SHIPPY_CONFIG"
-    ask_optional KIOSK_LOG_SHARE "Samba share for the logs, //host/share (empty for none)"
+    ask_optional KIOSK_LOG_SHARE "Samba share for the logs, //ibp-server.tail9e3f62.ts.net/ibp-logs-<station> (empty for none)"
     if [ -n "$KIOSK_LOG_SHARE" ]; then
         [[ $KIOSK_LOG_SHARE == //?*/?* ]] || die "the log share looks like //host/share"
         ask KIOSK_LOG_USER "Samba user for $KIOSK_LOG_SHARE"

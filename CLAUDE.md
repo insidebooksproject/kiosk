@@ -169,7 +169,8 @@ deletes the `/etc/ibp-kiosk/profile.conf` that stations installed before
 along), `shippy.ini` (the shipping apps' config; an old secrets
 directory's `shippy-gui.ini` is used only when there is no `shippy.ini`,
 with a warning), `log-upload.conf`
-(`SHARE=//host/share`, `USERNAME=`, `PASSWORD=`), `force-broadcom-sta`
+(`SHARE=//host/share`, the host by its tailnet name, `USERNAME=`,
+`PASSWORD=`), `force-broadcom-sta`
 (empty; test builds only). A rerun without a secrets directory leaves the
 installed ones alone. `build.sh`'s settings are in `README.md`, step 1.
 
@@ -390,8 +391,8 @@ and gets admin access. The existing hosts moved to it on 2026-11-26
 the names `ibp-pippin` and `ibp-merry`. Stations reach the server by its
 tailnet name, `ibp-server.tail9e3f62.ts.net`, never its LAN address, so
 they work on any network: the shipping config since 2026-12-03, the IBP
-Requests and IBP Packages tiles and the IBP server chip since 2026-12-07
-(`docs/apps.md`). That needs Tailscale up and its DNS (MagicDNS), which
+Requests and IBP Packages tiles, the IBP server chip and the log share's
+example since 2026-12-07 (`docs/apps.md`). That needs Tailscale up and its DNS (MagicDNS), which
 `tailscale up` accepts by default.
 
 ### Chromebook `ibp-frodo`

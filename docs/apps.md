@@ -377,17 +377,22 @@ enables the timer only when that file exists (installed from the secret
 `log-upload.conf`, root 0600):
 
 ```
-SHARE=//192.168.1.156/ibp-logs-<station>
+SHARE=//ibp-server.tail9e3f62.ts.net/ibp-logs-<station>
 USERNAME=ibplogs-<station>
 PASSWORD=...
 ```
 
-`192.168.1.156` is ibp-server's LAN address. Its old personal-tailnet
-address `100.119.68.125` (named in older examples, including the comment in
-`ibp-kiosk-log-upload`) is gone since ibp-server moved to the IBP tailnet on
-2026-11-26; there it is `ibp-server` (`100.92.207.121`), which
-`tag:ibp-station` reaches on tcp 445. Pointing stations at it is in the
-workspace's `BACKLOG.md`.
+`ibp-server.tail9e3f62.ts.net` is ibp-server's IBP tailnet name
+(`100.92.207.121`), which `tag:ibp-station` reaches on tcp 445 and its Samba
+allows (`hosts allow` has `100.64.0.0/10`), so the upload works on any
+network, as the start pages do ("Browser tiles", URLs; it needs Tailscale
+up). Use it rather than the LAN address `192.168.1.156` (the examples
+before 2026-12-07), which only works on IBP's LAN and isn't reserved on its
+router. mount.cifs resolves the name with the system resolver, as Firefox
+does. A run while Tailscale is still coming up after boot fails at the mount
+and the files wait for the next run. The share's address lives only in the
+station's `log-upload.conf` (from `KIOSK_LOG_SHARE` at build time); no
+station has one yet (2026-12-07).
 
 The script reads the file (never sources it; one pair of quotes around a
 value is removed), writes a mount.cifs credentials file in the service's
