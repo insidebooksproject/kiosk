@@ -430,15 +430,26 @@ An update doesn't change a station's share address: the boot updater runs
 `setup.sh` with no secrets directory, which leaves the installed
 `log-upload.conf` alone, and rerunning `setup.sh` with an old stick's
 secrets puts its `SHARE=` back. To move a station whose file names
-`//192.168.1.156/...` to the tailnet name, change only that line, keeping
-the user, password and any `DOMAIN=`:
+`//192.168.1.156/...` to the tailnet name, change only the address in its
+`SHARE` lines (spaces around the key and `=` allowed, as the script reads
+them), keeping the user, password and any `DOMAIN=`, then print the `SHARE`
+the script will use (its last `SHARE` line):
 
 ```sh
-sudo sed -i "s|^SHARE=\([\"']\{0,1\}\)//192\.168\.1\.156/|SHARE=\1//ibp-server.tail9e3f62.ts.net/|" /etc/ibp-kiosk/log-upload.conf
+sudo sed -i '/^[[:space:]]*SHARE[[:space:]]*=/s|//192\.168\.1\.156/|//ibp-server.tail9e3f62.ts.net/|' /etc/ibp-kiosk/log-upload.conf
+sudo sed -n 's/^[[:space:]]*SHARE[[:space:]]*=//p' /etc/ibp-kiosk/log-upload.conf | tail -n 1
+```
+
+It must name `//ibp-server.tail9e3f62.ts.net/` before you test the upload:
+on IBP's LAN the old address still works, so a passing run there proves
+nothing. Then run it:
+
+```sh
 sudo systemctl start ibp-kiosk-log-upload.service
 ```
 
-and check the run with `journalctl -u ibp-kiosk-log-upload`. Rebuild the
+and check with `journalctl -u ibp-kiosk-log-upload` that it says
+`copied ... to //ibp-server.tail9e3f62.ts.net/ibp-logs-...`. Rebuild the
 station's stick (or its secrets directory) with the new `KIOSK_LOG_SHARE`
 too, so a later rerun doesn't bring the old address back.
 
