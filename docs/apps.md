@@ -57,6 +57,20 @@ The start pages can be changed without editing the script: an optional
 `PORTAL_URL`, `REQUESTS_URL`, `PACKAGES_URL` (default: `/packages` under
 `REQUESTS_URL`) and, for `ibp-kiosk-status server`,
 `IBP_SERVER_URL` (default `http://ibp-server.tail9e3f62.ts.net`).
+For a station on IBP's LAN that isn't on the tailnet (built without
+`KIOSK_TAILSCALE_AUTHKEY`):
+
+```sh
+REQUESTS_URL=http://192.168.1.156/
+IBP_SERVER_URL=http://192.168.1.156
+```
+
+`apps.conf` wins over the defaults, so a station with one that names the LAN
+address keeps using it after an update moves the defaults; neither the boot
+updater nor `setup.sh` touches the file. To move such a station to the
+tailnet name, delete the lines that name `192.168.1.156` (or the whole file,
+if that's all it holds) and keep any other override. Nothing installs an
+`apps.conf`, and none is recorded on a station (2026-12-07).
 
 ### Browser tiles
 
@@ -393,6 +407,22 @@ does. A run while Tailscale is still coming up after boot fails at the mount
 and the files wait for the next run. The share's address lives only in the
 station's `log-upload.conf` (from `KIOSK_LOG_SHARE` at build time); no
 station has one yet (2026-12-07).
+
+An update doesn't change a station's share address: the boot updater runs
+`setup.sh` with no secrets directory, which leaves the installed
+`log-upload.conf` alone, and rerunning `setup.sh` with an old stick's
+secrets puts its `SHARE=` back. To move a station whose file names
+`//192.168.1.156/...` to the tailnet name, change only that line, keeping
+the user, password and any `DOMAIN=`:
+
+```sh
+sudo sed -i "s|^SHARE=\([\"']\{0,1\}\)//192\.168\.1\.156/|SHARE=\1//ibp-server.tail9e3f62.ts.net/|" /etc/ibp-kiosk/log-upload.conf
+sudo systemctl start ibp-kiosk-log-upload.service
+```
+
+and check the run with `journalctl -u ibp-kiosk-log-upload`. Rebuild the
+station's stick (or its secrets directory) with the new `KIOSK_LOG_SHARE`
+too, so a later rerun doesn't bring the old address back.
 
 The script reads the file (never sources it; one pair of quotes around a
 value is removed), writes a mount.cifs credentials file in the service's
