@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import shlex
 import socket
@@ -143,13 +144,22 @@ class TileGrid(QWidget):
         layout = QGridLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(24)
+        # A short last row (7 tiles in rows of 3) stretches its tiles to the
+        # full width rather than leaving a gap: the layout has `slots`
+        # columns, a tile in a full row takes slots // columns of them and
+        # one in the last row slots // last. Arrow keys still move by the
+        # logical rows and columns (move_focus).
+        last = n % self.columns or self.columns
+        slots = math.lcm(self.columns, last)
         self.buttons: list[TileButton] = []
         for i, tile in enumerate(tiles):
             button = TileButton(tile, i + 1 if 1 < n and i < 9 else None, self)
             button.clicked.connect(lambda _=False, t=tile: self.chosen.emit(t))
-            layout.addWidget(button, i // self.columns, i % self.columns)
+            row, col = divmod(i, self.columns)
+            span = slots // (last if i >= n - last else self.columns)
+            layout.addWidget(button, row, col * span, 1, span)
             self.buttons.append(button)
-        for c in range(self.columns):
+        for c in range(slots):
             layout.setColumnStretch(c, 1)
         for r in range((n + self.columns - 1) // self.columns):
             layout.setRowStretch(r, 1)

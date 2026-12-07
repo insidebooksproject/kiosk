@@ -59,6 +59,15 @@ def test_tiles_shown(window: MainWindow) -> None:
     assert window.grid.buttons[0].hasFocus()
 
 
+def test_short_last_row_fills_the_width(window: MainWindow) -> None:
+    # 5 tiles in rows of 3: the last row's two tiles share the full width.
+    b = window.grid.buttons
+    row_left, row_right = b[0].geometry().left(), b[2].geometry().right()
+    assert b[3].geometry().left() == row_left
+    assert b[4].geometry().right() == row_right
+    assert b[3].width() == b[4].width() > b[0].width()
+
+
 def test_arrow_keys_move_focus(window: MainWindow) -> None:
     buttons = window.grid.buttons
     key(window, Qt.Key.Key_Right)
