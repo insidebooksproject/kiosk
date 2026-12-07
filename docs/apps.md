@@ -92,8 +92,20 @@ if that's all it holds) and keep any other override. Nothing installs an
   the meta repo). The name resolves through Tailscale's DNS (MagicDNS):
   `tailscale up` accepts the tailnet's DNS by default, and with no
   systemd-resolved on the station tailscaled writes `/etc/resolv.conf`
-  itself (nameserver `100.100.100.100`) and writes it again when
-  NetworkManager overwrites it. `ibp-frodo` and `ibp-bilbo` resolve it
+  itself (nameserver `100.100.100.100`; its "direct" mode, as NetworkManager
+  here doesn't use systemd-resolved). When NetworkManager overwrites the
+  file (a Wi-Fi switch, a DHCP renewal), tailscaled notices (inotify) and
+  writes its own again, but only as a best effort: after 10 overwrites less
+  than 5 s apart it logs "no longer attempting to replace it" and stops
+  until tailscaled restarts (`net/dns/direct.go`, read 2026-12-07). A
+  station can then have internet and Tailscale up and still not resolve the
+  name: IBP Requests and IBP Packages show Firefox's "Hmm. We're having
+  trouble finding that site", the IBP server chip says "Not reachable", the
+  log upload fails at the mount and shippy can't reach the server, while the
+  Book Portal works. Check with `grep nameserver /etc/resolv.conf` (it
+  should be `100.100.100.100`) and `journalctl -u tailscaled | grep
+  trample`; `sudo systemctl restart tailscaled`, or a restart of the
+  station, puts it back. `ibp-frodo` and `ibp-bilbo` resolve it
   (their shippy reaches the server by it since 2026-12-03). A station not on
   the tailnet can set the LAN address in `apps.conf` (above).
   (`http://ibp-server.local/` also works on the LAN where mDNS does; the
@@ -666,7 +678,7 @@ Not verified (needs the VM or the hardware):
   the IBP server chip (since 2026-12-07; only shippy has used the name on a
   station), and whether it keeps resolving after the station changes
   network (tailscaled rewriting the `/etc/resolv.conf` NetworkManager
-  writes).
+  writes, a best effort that can give up: "Browser tiles", URLs).
 - foot: font size on the laptops.
 - shippy-gui (PyPI PySide6): whether it runs natively on Wayland or falls
   back to XWayland (the VM showed it maximized, with its Settings dialog as
