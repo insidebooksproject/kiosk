@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from ibp_kiosk.config import Config, StatusCheck, Tile
 from ibp_kiosk.runner import AppRunner
 from ibp_kiosk.status import CheckResult
-from ibp_kiosk.ui import ADMIN_KEY, MainWindow, power_command
+from ibp_kiosk.ui import ADMIN_KEY, MainWindow, TileGrid, power_command
 
 TILES = (
     Tile("ok", "Works", ("sleep", "30"), "Runs for a while"),
@@ -59,13 +59,32 @@ def test_tiles_shown(window: MainWindow) -> None:
     assert window.grid.buttons[0].hasFocus()
 
 
-def test_short_last_row_fills_the_width(window: MainWindow) -> None:
-    # 5 tiles in rows of 3: the last row's two tiles share the full width.
+def test_short_last_row_is_centred(window: MainWindow) -> None:
+    # 5 tiles in rows of 3: the last row's two tiles are the same size as
+    # the others, with equal space left and right.
     b = window.grid.buttons
-    row_left, row_right = b[0].geometry().left(), b[2].geometry().right()
-    assert b[3].geometry().left() == row_left
-    assert b[4].geometry().right() == row_right
-    assert b[3].width() == b[4].width() > b[0].width()
+    # (to a pixel: the layout shares out odd pixels)
+    assert max(x.width() for x in b) - min(x.width() for x in b) <= 1
+    assert max(x.height() for x in b) - min(x.height() for x in b) <= 1
+    left_gap = b[3].geometry().left() - b[0].geometry().left()
+    right_gap = b[2].geometry().right() - b[4].geometry().right()
+    assert left_gap > 0
+    assert abs(left_gap - right_gap) <= 1
+
+
+def test_arrow_keys_reach_a_centred_tile(qapp: QApplication) -> None:
+    # 7 tiles: the seventh sits alone in the middle, under the fifth.
+    grid = TileGrid(tuple(Tile(str(i), str(i), ("true",)) for i in range(7)))
+    b = grid.buttons
+    focused: list[int] = []
+    for button in b:
+        button.setFocus = lambda *_, i=b.index(button): focused.append(i)  # type: ignore[method-assign]
+    grid.move_focus(b[3], 1, 0)
+    grid.move_focus(b[5], 1, 0)
+    grid.move_focus(b[6], -1, 0)
+    grid.move_focus(b[6], 0, 1)
+    grid.move_focus(b[6], 0, -1)
+    assert focused == [6, 6, 4]
 
 
 def test_arrow_keys_move_focus(window: MainWindow) -> None:

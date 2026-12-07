@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import math
 import os
 import shlex
 import socket
@@ -144,35 +143,44 @@ class TileGrid(QWidget):
         layout = QGridLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(24)
-        # A short last row (7 tiles in rows of 3) stretches its tiles to the
-        # full width rather than leaving a gap: the layout has `slots`
-        # columns, a tile in a full row takes slots // columns of them and
-        # one in the last row slots // last. Arrow keys still move by the
-        # logical rows and columns (move_focus).
+        # Every tile is the same size, and a short last row (7 tiles in rows
+        # of 3) is centred: the layout has two half-columns per column, each
+        # tile takes two, and the last row starts columns - last halves in.
+        # _centres keeps each tile's row and the half-column at its middle,
+        # for the arrow keys.
         last = n % self.columns or self.columns
-        slots = math.lcm(self.columns, last)
         self.buttons: list[TileButton] = []
+        self._centres: list[tuple[int, int]] = []
         for i, tile in enumerate(tiles):
             button = TileButton(tile, i + 1 if 1 < n and i < 9 else None, self)
             button.clicked.connect(lambda _=False, t=tile: self.chosen.emit(t))
             row, col = divmod(i, self.columns)
-            span = slots // (last if i >= n - last else self.columns)
-            layout.addWidget(button, row, col * span, 1, span)
+            start = 2 * col + (self.columns - last if i >= n - last else 0)
+            layout.addWidget(button, row, start, 1, 2)
             self.buttons.append(button)
-        for c in range(slots):
+            self._centres.append((row, start + 1))
+        for c in range(2 * self.columns):
             layout.setColumnStretch(c, 1)
         for r in range((n + self.columns - 1) // self.columns):
             layout.setRowStretch(r, 1)
 
     def move_focus(self, button: TileButton, drow: int, dcol: int) -> None:
+        """Left and right: the next tile in the row. Up and down: the tile in
+        the next row nearest below or above this one (on a tie, the one in
+        the same column)."""
         i = self.buttons.index(button)
-        row, col = divmod(i, self.columns)
-        row, col = row + drow, col + dcol
-        if not 0 <= col < self.columns or row < 0:
+        row, centre = self._centres[i]
+        if dcol:
+            j = i + dcol
+            if 0 <= j < len(self.buttons) and self._centres[j][0] == row:
+                self.buttons[j].setFocus(Qt.FocusReason.OtherFocusReason)
             return
-        target = min(row * self.columns + col, len(self.buttons) - 1)
-        if target // self.columns == row:
-            self.buttons[target].setFocus(Qt.FocusReason.OtherFocusReason)
+        col = i % self.columns
+        candidates = [j for j, (r, _) in enumerate(self._centres) if r == row + drow]
+        if candidates:
+            j = min(candidates, key=lambda j: (abs(self._centres[j][1] - centre),
+                                               abs(j % self.columns - col)))
+            self.buttons[j].setFocus(Qt.FocusReason.OtherFocusReason)
 
     def choose_number(self, number: int) -> bool:
         if 1 <= number <= min(9, len(self.buttons)):
