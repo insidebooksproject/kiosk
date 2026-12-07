@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import socket
 import subprocess
@@ -256,10 +257,10 @@ def test_the_documented_cutover_moves_every_share_the_script_reads(
     conf.write_text(f"{share_lines}\nUSERNAME=station\n"
                     "PASSWORD=//192.168.1.156/not-a-share\n")
     edit, check = cutover_commands()
-    path = "/etc/ibp-kiosk/log-upload.conf"
+    path, quoted = "/etc/ibp-kiosk/log-upload.conf", shlex.quote(str(conf))
 
-    subprocess.run([SHELL, "-c", edit.replace(path, str(conf))], check=True)
-    shown = subprocess.run([SHELL, "-c", check.replace(path, str(conf))],
+    subprocess.run([SHELL, "-c", edit.replace(path, quoted)], check=True)
+    shown = subprocess.run([SHELL, "-c", check.replace(path, quoted)],
                            check=True, capture_output=True, text=True).stdout
 
     assert TAILNET_SHARE in shown
