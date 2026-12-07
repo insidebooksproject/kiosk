@@ -107,8 +107,9 @@ if that's all it holds) and keep any other override. Nothing installs an
   Firefox's "Hmm. We're having trouble finding that site", the IBP server
   chip says "Not reachable", the log upload fails at the mount and shippy
   can't reach the server, while the Book Portal works. Check with `getent
-  hosts ibp-server.tail9e3f62.ts.net`: when it prints `100.92.207.121` the
-  station resolves the name and needs nothing. Otherwise `grep nameserver
+  ahostsv4 ibp-server.tail9e3f62.ts.net` (IPv4 only: plain `hosts` may
+  print the tailnet's IPv6 address instead): when it prints
+  `100.92.207.121` the station resolves the name and needs nothing. Otherwise `grep nameserver
   /etc/resolv.conf` shows whose file it is (tailscaled's says
   `100.100.100.100`), `journalctl -u tailscaled | grep trample` shows the
   overwrites, and `sudo systemctl restart tailscaled`, or a restart of the
