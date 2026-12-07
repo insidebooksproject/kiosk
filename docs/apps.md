@@ -106,11 +106,13 @@ if that's all it holds) and keep any other override. Nothing installs an
   still doesn't resolve the name: IBP Requests and IBP Packages show
   Firefox's "Hmm. We're having trouble finding that site", the IBP server
   chip says "Not reachable", the log upload fails at the mount and shippy
-  can't reach the server, while the Book Portal works. Check with `grep
-  nameserver /etc/resolv.conf`: when it says `100.100.100.100` the station
-  has recovered and needs nothing; otherwise `journalctl -u tailscaled |
-  grep trample` shows the overwrites, and `sudo systemctl restart
-  tailscaled`, or a restart of the station, puts it back. `ibp-frodo` and
+  can't reach the server, while the Book Portal works. Check with `getent
+  hosts ibp-server.tail9e3f62.ts.net`: when it prints `100.92.207.121` the
+  station resolves the name and needs nothing. Otherwise `grep nameserver
+  /etc/resolv.conf` shows whose file it is (tailscaled's says
+  `100.100.100.100`), `journalctl -u tailscaled | grep trample` shows the
+  overwrites, and `sudo systemctl restart tailscaled`, or a restart of the
+  station, puts it back; run `getent` again to confirm. `ibp-frodo` and
   `ibp-bilbo` resolve it
   (their shippy reaches the server by it since 2026-12-03). A station not on
   the tailnet can set the LAN address in `apps.conf` (above).
