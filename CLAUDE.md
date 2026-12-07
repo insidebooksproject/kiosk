@@ -50,8 +50,8 @@ this one grew from.
 - `/var/lib/ibp-kiosk-log-upload/` (root 0700, the upload's
   `StateDirectory=`): the journal export's `cursor` and `journal/`, the
   files waiting to be copied (kept 30 days); its temporary files
-  (`journal.tmp`, `failed-units.tmp`) sit beside them, never in
-  `journal/`.
+  (`journal.tmp`, `cursor.new`, `failed-units.tmp`) sit beside them, never
+  in `journal/`, and every run first removes any a killed run left.
 - The journal export's files on the share (the digest on ibp-server reads
   them, `docs/apps.md`, "Journal export"): `<hostname>/journal/` holds
   `journal-<date>.jsonl` (entries appended, whole lines only, a rare

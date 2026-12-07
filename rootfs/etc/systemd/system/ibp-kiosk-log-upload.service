@@ -19,8 +19,8 @@ PrivateMounts=yes
 PrivateTmp=yes
 RuntimeDirectory=ibp-kiosk-log-upload
 RuntimeDirectoryMode=0700
-# The journal export: its cursor, the last failed-units list, and the files
-# waiting to be copied (journal/).
+# The journal export: its cursor, the files waiting to be copied (journal/:
+# the journal entries and the failed-units lists), and their temporary files.
 StateDirectory=ibp-kiosk-log-upload
 StateDirectoryMode=0700
 TimeoutStartSec=20min
