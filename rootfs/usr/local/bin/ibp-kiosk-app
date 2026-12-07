@@ -28,8 +28,10 @@ CONF_DIR=${IBP_KIOSK_CONF_DIR:-/etc/ibp-kiosk}
 # The start pages. /etc/ibp-kiosk/apps.conf (optional, shell syntax) may set
 # PORTAL_URL, REQUESTS_URL and PACKAGES_URL, e.g. if the server's address
 # changes. PACKAGES_URL defaults to the packages page under REQUESTS_URL.
+# The server is named on the IBP tailnet (MagicDNS), not by its LAN address,
+# so the tiles work on any network the station joins.
 PORTAL_URL=https://bookportal.tdcj.texas.gov/BookPortal/protected/dashboard.action
-REQUESTS_URL=http://192.168.1.156/
+REQUESTS_URL=http://ibp-server.tail9e3f62.ts.net/
 PACKAGES_URL=
 if [ -r "$CONF_DIR/apps.conf" ]; then
     # shellcheck source=/dev/null

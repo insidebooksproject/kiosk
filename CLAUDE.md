@@ -387,7 +387,12 @@ sign a station in interactively: an untagged machine belongs to the person
 and gets admin access. The existing hosts moved to it on 2026-11-26
 (`ops/tailnet-move.md` in the IBP workspace, the `meta` repo): ibp-server is
 `ibp-server` (`100.92.207.121`) there, and the Windows shipping laptops took
-the names `ibp-pippin` and `ibp-merry`.
+the names `ibp-pippin` and `ibp-merry`. Stations reach the server by its
+tailnet name, `ibp-server.tail9e3f62.ts.net`, never its LAN address, so
+they work on any network: the shipping config since 2026-12-03, the IBP
+Requests and IBP Packages tiles and the IBP server chip since 2026-12-07
+(`docs/apps.md`). That needs Tailscale up and its DNS (MagicDNS), which
+`tailscale up` accepts by default.
 
 ### Chromebook `ibp-frodo`
 

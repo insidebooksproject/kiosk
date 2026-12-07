@@ -33,7 +33,7 @@ moving the server.
 | Tile | What runs |
 |---|---|
 | TDCJ Book Portal | Firefox on `https://bookportal.tdcj.texas.gov/BookPortal/` with the IBP extension |
-| IBP Requests | Firefox on the IBP frontend on `ibp-server` |
+| IBP Requests | Firefox on the IBP frontend on `ibp-server`, by its IBP tailnet name |
 | IBP Packages | Firefox on the IBP frontend's packages page (record the books in a package) |
 | Ship Individual | `shippy individual` in a terminal |
 | Ship Bulk | `shippy bulk` in a terminal |
@@ -109,8 +109,8 @@ last lines of the app's output instead of silently returning to the tiles.
 
 - **Firefox** is Debian's `firefox-esr` with the predecessor's
   `policies.json` (force-installed extension, lockdown, no saved passwords,
-  DoH off so `ibp-server.local` resolves). Each browser tile has its own
-  profile. The Book Portal login goes through ID.me, so any site allow-list
+  DoH off so `ibp-server.local` and the tailnet's names resolve). Each
+  browser tile has its own profile. The Book Portal login goes through ID.me, so any site allow-list
   must include it.
 - **shippy** and **shippy-gui** come from their `deploy` branches, as on the
   laptops, but as uv tools for the `kiosk` user, upgraded at each launch

@@ -36,8 +36,8 @@ the base system and the apps is in `CLAUDE.md`; the background is in
 | `ibp-kiosk-app` | Runs |
 |---|---|
 | `portal` | `firefox-esr --no-remote --profile ~/.local/share/ibp-kiosk/firefox/portal --name ibp-kiosk-portal https://bookportal.tdcj.texas.gov/BookPortal/protected/dashboard.action` |
-| `requests` | the same with profile `requests`, app_id `ibp-kiosk-requests`, on `http://192.168.1.156/` |
-| `packages` | the same as `requests` (same profile and app_id), on `http://192.168.1.156/packages` |
+| `requests` | the same with profile `requests`, app_id `ibp-kiosk-requests`, on `http://ibp-server.tail9e3f62.ts.net/` |
+| `packages` | the same as `requests` (same profile and app_id), on `http://ibp-server.tail9e3f62.ts.net/packages` |
 | `ship-individual`, `ship-bulk` | foot, maximized, with a title bar, running `shippy --config /home/kiosk/.config/shippy/config.ini individual` / `bulk` (below) |
 | `ship-manual` | `shippy-gui -qwindowtitle "Ship Manual"` (Qt's option; the title bar shows it), from `/home/kiosk/.config/shippy` (it reads `config.ini` from its working directory) |
 | `wifi` | the same terminal running `nmtui` |
@@ -56,7 +56,7 @@ The start pages can be changed without editing the script: an optional
 `/etc/ibp-kiosk/apps.conf` (shell syntax, not installed by default) may set
 `PORTAL_URL`, `REQUESTS_URL`, `PACKAGES_URL` (default: `/packages` under
 `REQUESTS_URL`) and, for `ibp-kiosk-status server`,
-`IBP_SERVER_URL` (default `http://192.168.1.156`).
+`IBP_SERVER_URL` (default `http://ibp-server.tail9e3f62.ts.net`).
 
 ### Browser tiles
 
@@ -68,18 +68,27 @@ The start pages can be changed without editing the script: an optional
   the tiles.
 - **URLs.** The portal's is the predecessor's start page
   (`ibp-book-portal-kiosk`'s `policies.json`), which sends a signed-out
-  volunteer to the login (ID.me). The IBP frontend's is the "App" address in
-  `ops/ibp-server.md` (the meta repo): `http://192.168.1.156/`, LAN and tailnet
-  only, the same server address `shippy`'s `sample.ini` uses. On the IBP
-  tailnet (since 2026-11-26) the server is `http://ibp-server/` or
-  `http://100.92.207.121/`; the defaults still use the LAN address. The Pi's LAN
-  address is static. (`http://ibp-server.local/` also works where mDNS does;
-  the extension uses that name.)
+  volunteer to the login (ID.me). The IBP frontend's is the server's IBP
+  tailnet name, `http://ibp-server.tail9e3f62.ts.net/` (`100.92.207.121`;
+  since 2026-12-07, before that its LAN address `http://192.168.1.156/`), the
+  same name the stations' shipping config uses. `tag:ibp-station` reaches it
+  on tcp 80, so the tile works on any network the station is on, not only
+  IBP's LAN; it needs Tailscale up (the boot's `ibp-kiosk-tailscale-up`).
+  The LAN address is not reserved on IBP's router (`ops/ibp-server.md` in
+  the meta repo). The name resolves through Tailscale's DNS (MagicDNS):
+  `tailscale up` accepts the tailnet's DNS by default, and with no
+  systemd-resolved on the station tailscaled writes `/etc/resolv.conf`
+  itself (nameserver `100.100.100.100`) and writes it again when
+  NetworkManager overwrites it. `ibp-frodo` and `ibp-bilbo` resolve it
+  (their shippy reaches the server by it since 2026-12-03). A station not on
+  the tailnet can set the LAN address in `apps.conf` (above).
+  (`http://ibp-server.local/` also works on the LAN where mDNS does; the
+  extension uses that name.)
 - **One `policies.json` for all.** Firefox reads policies system-wide, so
   every tile gets the predecessor's lockdown (no about:config, dev tools,
   other add-ons, `file://` pages or saved passwords; DoH off so
-  `ibp-server.local` resolves; Firefox's own updater off, as Debian's
-  package updates it)
+  `ibp-server.local` and the tailnet name resolve; Firefox's own updater
+  off, as Debian's package updates it)
   and the force-installed IBP Book Portal Scanner extension. The predecessor's
   locked `Homepage` policy is gone: each tile's start page is passed on the
   command line and written to its profile's `user.js` (for Alt+Home).
@@ -116,10 +125,13 @@ The start pages can be changed without editing the script: an optional
   wrapper waits 10 s for it, then ends it, so the new one never says
   "Firefox is already running".
 - **Print server from IBP Requests.** The frontend posts labels from
-  `http://192.168.1.156/` to `http://localhost:40121`. Firefox ESR 153's local
-  network access checks skip private-to-localhost requests by default
-  (`network.lna.local-network-to-localhost.skip-checks`); `ibp-kiosk.js` locks
-  that to true.
+  `http://ibp-server.tail9e3f62.ts.net/` to `http://localhost:40121`. Firefox
+  ESR 153's local network access checks skip private-to-localhost requests
+  by default (`network.lna.local-network-to-localhost.skip-checks`);
+  `ibp-kiosk.js` locks that to true. The tailnet address counts as private:
+  Firefox puts RFC 6598's `100.64.0.0/10` in the private address space with
+  the LAN ranges (`NetAddr::GetIpAddressSpace`, checked in Firefox's source
+  2026-12-07, not on a station).
 - **Low memory** (a machine with under 3 GiB of RAM: the 2 GB Chromebook): one content
   process, no fission, no bfcache, as on the predecessor. `50-apps.sh` copies
   `ibp-kiosk-low-memory.js` to `/etc/firefox-esr/` or removes it.
@@ -303,7 +315,7 @@ don't repeat the label.
 | Check | How | Texts |
 |---|---|---|
 | `network` | `nmcli -t -f TYPE,STATE device`, the SSID from `nmcli device wifi list --rescan no`, `nmcli networking connectivity` | "Wi-Fi Vesper", "Cable", "Wi-Fi Vesper, but no internet" (connectivity none/limited/portal), "Not connected" |
-| `server` | `GET http://192.168.1.156/api/health` (3 s connect, 4 s total) | "OK", "Not reachable", "Database problem" (503), "Error (N)" |
+| `server` | `GET http://ibp-server.tail9e3f62.ts.net/api/health` (3 s connect, 4 s total; a station off the tailnet shows "Not reachable") | "OK", "Not reachable", "Database problem" (503), "Error (N)" |
 | `printer-shipping` | sysfs only: each `/sys/class/usbmisc/lp*` whose `device/ieee1284_id` has `MDL:PM2411BT` (or `MODEL:`, any case) or whose USB device is `2e3c:5760`; then whether `/dev/usb/lpN` exists and is read-write for the caller (`access()`, no open). Falls back to `/sys/bus/usb/devices` for a printer not bound to usblp | "Ready (BOB)" / "(BETTY)" by serial, "Plugged in, but not allowed (udev rule missing?)", "Plugged in, but not detected (try replugging it)", "Not plugged in" |
 | `printer-package` | `GET http://localhost:40121/health` (the print server's own discovery: a usable label printer queue) | "Ready", "Not plugged in", "Problem (see the print server log)", "Print server not running" |
 | `printers` | both checks above; the strip's one printer chip. A problem when either check fails with anything but "Not plugged in", or when neither printer is ready | "Shipping printer ready (BOB)", "Package printer ready", "Shipping printer ready (BOB), package printer ready", "Shipping printer: Plugged in, but not allowed (udev rule missing?)", "Package printer: Print server not running", "Not plugged in" |
@@ -612,9 +624,14 @@ Not verified (needs the VM or the hardware):
   policies and prefs under firefox-esr 153 (no restore page or
   safe-mode prompt after SIGTERM/SIGKILL; `--name` as the Wayland app_id;
   `--no-remote` with two profiles), the extension installing in both
-  profiles, label printing from IBP Requests to `localhost:40121`, and the
-  extension's background requests to `http://ibp-server.local` under ESR
-  153's local network access checks.
+  profiles, label printing from IBP Requests (on the tailnet name) to
+  `localhost:40121`, and the extension's background requests to
+  `http://ibp-server.local` under ESR 153's local network access checks.
+- The tailnet name on a station: the IBP Requests and IBP Packages tiles and
+  the IBP server chip (since 2026-12-07; only shippy has used the name on a
+  station), and whether it keeps resolving after the station changes
+  network (tailscaled rewriting the `/etc/resolv.conf` NetworkManager
+  writes).
 - foot: font size on the laptops.
 - shippy-gui (PyPI PySide6): whether it runs natively on Wayland or falls
   back to XWayland (the VM showed it maximized, with its Settings dialog as
