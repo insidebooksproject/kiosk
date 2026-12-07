@@ -35,11 +35,12 @@ moving the server.
 | TDCJ Book Portal | Firefox on `https://bookportal.tdcj.texas.gov/BookPortal/` with the IBP extension |
 | IBP Requests | Firefox on the IBP frontend on `ibp-server`, by its IBP tailnet name |
 | IBP Packages | Firefox on the IBP frontend's packages page (record the books in a package) |
+| Web Browser | Firefox on a blank tab, for anything else on the web (added 2026-12-07) |
 | Ship Individual | `shippy individual` in a terminal |
 | Ship Bulk | `shippy bulk` in a terminal |
 | Ship Manual | `shippy-gui` |
 
-Every machine shows all six tiles and drives both kinds of label printer,
+Every machine shows all seven tiles and drives both kinds of label printer,
 so any machine can be used for any task (decided 2026-11-26, replacing the
 per-machine profiles the image had until then: shipping, intake and
 portal). Nothing opens an app at boot: every station starts at the tiles.

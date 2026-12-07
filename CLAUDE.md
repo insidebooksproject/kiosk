@@ -2,7 +2,8 @@
 
 One Debian 13 image for every IBP volunteer machine. It boots into a
 full-screen launcher with one tile per task (TDCJ Book Portal, IBP Requests,
-IBP Packages, Ship Individual, Ship Bulk, Ship Manual) and nothing else.
+IBP Packages, Web Browser, Ship Individual, Ship Bulk, Ship Manual) and
+nothing else.
 Every machine is the same: all the tiles and both kinds of label printer,
 so any machine can be used for any task (there are no per-machine profiles
 since 2026-11-26). The repo is `insidebooksproject/kiosk` (public); the
@@ -82,6 +83,7 @@ this one grew from.
 | `ibp-kiosk-app portal` | Firefox on the TDCJ Book Portal, own profile: an ordinary window with tabs (not kiosk mode) whose close button returns to the tiles |
 | `ibp-kiosk-app requests` | The same on the IBP frontend, own profile |
 | `ibp-kiosk-app packages` | The same on the IBP frontend's packages page (`/packages`), in the `requests` profile |
+| `ibp-kiosk-app web` | The same on a blank tab, own profile (any other site) |
 | `ibp-kiosk-app ship-individual` / `ship-bulk` | shippy in a maximized terminal whose title bar names the mode and has a close button |
 | `ibp-kiosk-app ship-manual` | shippy-gui, with the same title bar ("Ship Manual") |
 | `ibp-kiosk-app wifi` | `nmtui` in the same kind of terminal (admin screen) |

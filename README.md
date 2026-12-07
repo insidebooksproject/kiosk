@@ -2,9 +2,9 @@
 
 One Debian 13 (trixie) image for every IBP volunteer machine. It boots
 straight into a full-screen launcher with a big tile per task (TDCJ Book
-Portal, IBP Requests, IBP Packages, Ship Individual, Ship Bulk, Ship Manual)
-and nothing else: no desktop, no file manager, no settings. The layout and
-the contracts between the parts are in [`CLAUDE.md`](CLAUDE.md), how the
+Portal, IBP Requests, IBP Packages, Web Browser, Ship Individual, Ship Bulk,
+Ship Manual) and nothing else: no desktop, no file manager, no settings. The
+layout and the contracts between the parts are in [`CLAUDE.md`](CLAUDE.md), how the
 apps and printers run in [`docs/apps.md`](docs/apps.md), and the background
 in [`docs/design.md`](docs/design.md).
 
@@ -20,7 +20,7 @@ in [`docs/design.md`](docs/design.md).
   button, the station's name, the battery and the clock. On battery it
   shows the charge and about how long it will last, and turns red at 20%
   ("15%, plug in the charger").
-- **Every machine is the same**: all six tiles, and both kinds of label
+- **Every machine is the same**: all seven tiles, and both kinds of label
   printer (the PM-2411-BT for shipping, the DYMO for package labels), so
   any machine can be used for any task. The tiles, status strip and admin
   screen are `rootfs/etc/ibp-kiosk/station.toml`.

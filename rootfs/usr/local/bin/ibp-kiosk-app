@@ -8,6 +8,7 @@
 #   requests         Firefox, IBP frontend, own profile
 #   packages         Firefox, the IBP frontend's packages page, the
 #                    requests profile
+#   web              Firefox, a blank tab, own profile
 #   ship-individual  shippy individual, maximized terminal
 #   ship-bulk        shippy bulk, maximized terminal
 #   ship-manual      shippy-gui
@@ -60,7 +61,7 @@ die() {
 }
 
 usage() {
-    echo "usage: ibp-kiosk-app portal|requests|packages|ship-individual|ship-bulk|ship-manual|wifi|print-diag" >&2
+    echo "usage: ibp-kiosk-app portal|requests|packages|web|ship-individual|ship-bulk|ship-manual|wifi|print-diag" >&2
     exit 2
 }
 
@@ -130,7 +131,7 @@ firefox() {
     wait_for_old_firefox "$profile"
     forget_last_volunteer "$profile" ||
         die "Can't clear the last volunteer's Firefox data in $profile. Ask an IBP admin."
-    # The start page is per profile (policies.json is shared by both tiles,
+    # The start page is per profile (policies.json is shared by every tile,
     # so it can't set it). Firefox reads user.js at every start.
     cat >"$profile/user.js" <<EOF || die "Can't write $profile/user.js."
 // Written by ibp-kiosk-app at each start; edits are lost.
@@ -242,6 +243,10 @@ requests)
 packages)
     # The same site as requests, so the same profile (only one runs at a time).
     firefox requests "$PACKAGES_URL"
+    ;;
+web)
+    # Anything else on the web: a blank tab to type an address or search in.
+    firefox web about:blank
     ;;
 ship-individual | ship-bulk)
     [ -r "$SHIPPY_CONFIG" ] || die "Shipping is not set up on this machine: $SHIPPY_CONFIG is missing or not readable. Ask an IBP admin."
