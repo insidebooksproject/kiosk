@@ -366,6 +366,15 @@ units, the print server, the label watcher and the log-upload timer
 active, and the timer's run copied all three. `setup.sh` and `setup.d`
 didn't change, so no reboot during a `setup.sh` run was tried.
 
+The Web Browser tile and the centred last row (2026-12-07, branch
+`feat/web-tile`) were tested in the VM at `26595aa` (4 GB, `KIOSK_TEST=1`,
+the 2026-11-28 test install updated by running the branch's `setup.sh`,
+then the launcher's `ui.py` copied in for the layout fixes): seven tiles,
+all the same width, Web Browser alone and centred under IBP Requests, its
+description on one line; arrow keys reach it from the row above and go
+back up to IBP Requests; it opens Firefox's `web` profile on an empty tab
+with the address bar focused, and Home closes it.
+
 Known rough edges:
 - A bad or missing Google Maps key makes shippy-gui exit with a Python
   traceback, which the launcher's failure screen shows as is.
