@@ -37,6 +37,12 @@ label = "IBP Packages"
 description = "Record the books in a package"
 command = ["ibp-kiosk-app", "packages"]
 
+[[tile]]
+id = "web"
+label = "Web Browser"
+description = "Look things up and print pages"
+command = ["ibp-kiosk-app", "web"]
+
 [[status]]
 label = "Network"
 command = ["ibp-kiosk-status", "network"]

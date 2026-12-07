@@ -35,7 +35,7 @@ Options: `--config PATH` (or `IBP_KIOSK_CONFIG`; default
 
 | Key | Does |
 |---|---|
-| Arrow keys, Tab | Move between tiles and buttons |
+| Arrow keys, Tab | Move between tiles and buttons (Up and Down go to the nearest tile in the next row; a short last row is centred) |
 | Enter, Space, click | Press the tile or button |
 | 1 to 9 | Start the tile with that number |
 | Ctrl+Alt+A | Admin screen (not while an app runs): hostname, IP addresses, version, `[[admin]]` tiles |

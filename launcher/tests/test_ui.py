@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from ibp_kiosk.config import Config, StatusCheck, Tile
 from ibp_kiosk.runner import AppRunner
 from ibp_kiosk.status import CheckResult
-from ibp_kiosk.ui import ADMIN_KEY, MainWindow, power_command
+from ibp_kiosk.ui import ADMIN_KEY, MainWindow, TileGrid, power_command
 
 TILES = (
     Tile("ok", "Works", ("sleep", "30"), "Runs for a while"),
@@ -57,6 +57,49 @@ def test_tiles_shown(window: MainWindow) -> None:
     assert [b.tile.id for b in window.grid.buttons] == ["ok", "bad", "c", "d", "e"]
     assert window.grid.columns == 3
     assert window.grid.buttons[0].hasFocus()
+
+
+def test_short_last_row_is_centred(window: MainWindow) -> None:
+    # 5 tiles in rows of 3: the last row's two tiles are the same size as
+    # the others, with equal space left and right.
+    b = window.grid.buttons
+    # (to a pixel: the layout shares out odd pixels)
+    assert max(x.width() for x in b) - min(x.width() for x in b) <= 1
+    assert max(x.height() for x in b) - min(x.height() for x in b) <= 1
+    left_gap = b[3].geometry().left() - b[0].geometry().left()
+    right_gap = b[2].geometry().right() - b[4].geometry().right()
+    assert left_gap > 0
+    assert abs(left_gap - right_gap) <= 1
+
+
+def test_real_tiles_share_the_width_evenly(qapp: QApplication) -> None:
+    # The station's own tiles at 1280x800: long descriptions mustn't widen
+    # one column at another's expense (seen in the VM with half-columns).
+    from ibp_kiosk.config import load
+    config = load(Path(__file__).parents[2] / "rootfs/etc/ibp-kiosk/station.toml")
+    w = MainWindow(config, windowed=True)
+    w.resize(1280, 760)
+    w.show()
+    assert QTest.qWaitForWindowExposed(w)
+    widths = [b.width() for b in w.grid.buttons]
+    w.close()
+    w.deleteLater()
+    assert max(widths) - min(widths) <= 1, widths
+
+
+def test_arrow_keys_reach_a_centred_tile(qapp: QApplication) -> None:
+    # 7 tiles: the seventh sits alone in the middle, under the fifth.
+    grid = TileGrid(tuple(Tile(str(i), str(i), ("true",)) for i in range(7)))
+    b = grid.buttons
+    focused: list[int] = []
+    for button in b:
+        button.setFocus = lambda *_, i=b.index(button): focused.append(i)  # type: ignore[method-assign]
+    grid.move_focus(b[3], 1, 0)
+    grid.move_focus(b[5], 1, 0)
+    grid.move_focus(b[6], -1, 0)
+    grid.move_focus(b[6], 0, 1)
+    grid.move_focus(b[6], 0, -1)
+    assert focused == [6, 6, 4]
 
 
 def test_arrow_keys_move_focus(window: MainWindow) -> None:

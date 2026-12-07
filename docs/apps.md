@@ -38,6 +38,7 @@ the base system and the apps is in `CLAUDE.md`; the background is in
 | `portal` | `firefox-esr --no-remote --profile ~/.local/share/ibp-kiosk/firefox/portal --name ibp-kiosk-portal https://bookportal.tdcj.texas.gov/BookPortal/protected/dashboard.action` |
 | `requests` | the same with profile `requests`, app_id `ibp-kiosk-requests`, on `http://ibp-server.tail9e3f62.ts.net/` |
 | `packages` | the same as `requests` (same profile and app_id), on `http://ibp-server.tail9e3f62.ts.net/packages` |
+| `web` | the same with profile `web`, app_id `ibp-kiosk-web`, on a blank tab (`about:blank`): any other site, and printing a page |
 | `ship-individual`, `ship-bulk` | foot, maximized, with a title bar, running `shippy --config /home/kiosk/.config/shippy/config.ini individual` / `bulk` (below) |
 | `ship-manual` | `shippy-gui -qwindowtitle "Ship Manual"` (Qt's option; the title bar shows it), from `/home/kiosk/.config/shippy` (it reads `config.ini` from its working directory) |
 | `wifi` | the same terminal running `nmtui` |
@@ -612,7 +613,7 @@ sudo -u ibp-kiosk-print -g lp -H /var/lib/ibp-kiosk-print/.local/bin/ibp-print-s
 | Shipping config (all three ship tiles) | `/home/kiosk/.config/shippy/config.ini` (kiosk 0600); Ship Manual's log `shippy.log` next to it. Stations from before 2026-11-28 also keep the unread `/etc/ibp-kiosk/shippy.ini` and `/home/kiosk/.config/shippy-gui/` |
 | Log upload config | `/etc/ibp-kiosk/log-upload.conf` (root 0600) |
 | Optional URL overrides | `/etc/ibp-kiosk/apps.conf` |
-| Firefox profiles | `/home/kiosk/.local/share/ibp-kiosk/firefox/{portal,requests}` (IBP Packages uses `requests`) |
+| Firefox profiles | `/home/kiosk/.local/share/ibp-kiosk/firefox/{portal,requests,web}` (IBP Packages uses `requests`) |
 | Installed apps (uv tools) | `/home/kiosk/.local/share/uv/tools`, commands in `/home/kiosk/.local/bin`, cache `/home/kiosk/.cache/uv`; print server: the same under `/var/lib/ibp-kiosk-print` |
 | shippy, shippy-gui, watcher, diag logs | `/home/kiosk/.local/state/ibp-printing/logs/printer-{shippy,shippy-gui,watcher,diag}.{log,jsonl}` |
 | Label journal, watcher state | `/home/kiosk/.local/state/ibp-printing/` |
