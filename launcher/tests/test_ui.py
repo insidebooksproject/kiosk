@@ -72,6 +72,21 @@ def test_short_last_row_is_centred(window: MainWindow) -> None:
     assert abs(left_gap - right_gap) <= 1
 
 
+def test_real_tiles_share_the_width_evenly(qapp: QApplication) -> None:
+    # The station's own tiles at 1280x800: long descriptions mustn't widen
+    # one column at another's expense (seen in the VM with half-columns).
+    from ibp_kiosk.config import load
+    config = load(Path(__file__).parents[2] / "rootfs/etc/ibp-kiosk/station.toml")
+    w = MainWindow(config, windowed=True)
+    w.resize(1280, 760)
+    w.show()
+    assert QTest.qWaitForWindowExposed(w)
+    widths = [b.width() for b in w.grid.buttons]
+    w.close()
+    w.deleteLater()
+    assert max(widths) - min(widths) <= 1, widths
+
+
 def test_arrow_keys_reach_a_centred_tile(qapp: QApplication) -> None:
     # 7 tiles: the seventh sits alone in the middle, under the fifth.
     grid = TileGrid(tuple(Tile(str(i), str(i), ("true",)) for i in range(7)))

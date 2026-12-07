@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QSizePolicy,
+    QSpacerItem,
     QStackedWidget,
     QToolTip,
     QVBoxLayout,
@@ -159,8 +160,13 @@ class TileGrid(QWidget):
             layout.addWidget(button, row, start, 1, 2)
             self.buttons.append(button)
             self._centres.append((row, start + 1))
+        # Qt leaves out the spacing before a column no item starts in, which
+        # makes the half-columns uneven (the middle tiles came out narrower).
+        # An empty spacer in each half-column of the first row keeps them all
+        # the same width.
         for c in range(2 * self.columns):
             layout.setColumnStretch(c, 1)
+            layout.addItem(QSpacerItem(0, 0), 0, c)
         for r in range((n + self.columns - 1) // self.columns):
             layout.setRowStretch(r, 1)
 
