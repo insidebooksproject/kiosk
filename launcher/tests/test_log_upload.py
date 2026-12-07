@@ -223,3 +223,17 @@ def test_everything_copied_exits_0(station: Station) -> None:
     assert (station.share / "printer-shippy.log").exists()
     assert (station.share / "print-server" / "printer-print-server.log").exists()
     assert (station.share / "journal" / station.day_file().name).exists()
+
+
+def test_a_killed_runs_temporary_files_go_at_the_next_run(station: Station) -> None:
+    """Even one with nothing new to write, which never makes them itself."""
+    leftovers = [station.state / name
+                 for name in ("journal.tmp", "cursor.new", "failed-units.tmp")]
+    for path in leftovers:
+        path.write_text("left by a killed run\n")
+    station.journal()
+
+    result = station.run()
+
+    assert result.returncode == 0, result.stderr
+    assert [path for path in leftovers if path.exists()] == []

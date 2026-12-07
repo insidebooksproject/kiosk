@@ -285,6 +285,9 @@ fi
 umask 077
 mkdir -p "$RUN"
 if mkdir -p "$SPOOL"; then
+    # What a run killed part-way left, whether or not this one writes them.
+    rm -f "$STATE/journal.tmp" "$STATE/cursor.new" "$STATE/failed-units.tmp" ||
+        warn "could not remove the temporary files in $STATE"
     export_journal || warn "journal export failed; going on with the upload"
     rm -f "$RUN/cursor" "$RUN/journal.jsonl" "$RUN/journal.err" \
         "$RUN/journal.fit" "$RUN/journal.skip"

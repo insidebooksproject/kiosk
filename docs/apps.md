@@ -437,9 +437,9 @@ The journal's place is kept by `journalctl --cursor-file`
 in the day's file, so a run that fails part-way exports them again. Both
 files are written whole and renamed into place (the day's journal file is
 copied, the new entries added to the copy, and the copy renamed over it;
-the temporary files are in the state directory, outside `journal/`), so a
-run killed part-way (a shutdown, the unit's timeout) never leaves a cut-off
-line. A run killed after the rename and before the cursor is saved exports
+the temporary files are in the state directory, outside `journal/`, and
+every run first removes any a killed run left), so a run killed part-way
+(a shutdown, the unit's timeout) never leaves a cut-off line. A run killed after the rename and before the cursor is saved exports
 the same entries again at the next run: whole lines, with the same
 `__CURSOR`, which the digest can dedupe on. That is the trade made: a rare
 duplicate rather than a lost entry.
