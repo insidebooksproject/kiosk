@@ -40,7 +40,7 @@ command = ["ibp-kiosk-app", "packages"]
 [[tile]]
 id = "web"
 label = "Web Browser"
-description = "Look things up, check email, print a page"
+description = "Look things up and print pages"
 command = ["ibp-kiosk-app", "web"]
 
 [[status]]
