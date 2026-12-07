@@ -95,17 +95,23 @@ if that's all it holds) and keep any other override. Nothing installs an
   itself (nameserver `100.100.100.100`; its "direct" mode, as NetworkManager
   here doesn't use systemd-resolved). When NetworkManager overwrites the
   file (a Wi-Fi switch, a DHCP renewal), tailscaled notices (inotify) and
-  writes its own again, but only as a best effort: after 10 overwrites less
-  than 5 s apart it logs "no longer attempting to replace it" and stops
-  until tailscaled restarts (`net/dns/direct.go`, read 2026-12-07). A
-  station can then have internet and Tailscale up and still not resolve the
-  name: IBP Requests and IBP Packages show Firefox's "Hmm. We're having
-  trouble finding that site", the IBP server chip says "Not reachable", the
-  log upload fails at the mount and shippy can't reach the server, while the
-  Book Portal works. Check with `grep nameserver /etc/resolv.conf` (it
-  should be `100.100.100.100`) and `journalctl -u tailscaled | grep
-  trample`; `sudo systemctl restart tailscaled`, or a restart of the
-  station, puts it back. `ibp-frodo` and `ibp-bilbo` resolve it
+  writes its own again, but only as a best effort: after 10 overwrites in a
+  row, each less than 5 s after its last rewrite, it logs "no longer attempting
+  to replace it" and leaves the file as it is (`net/dns/direct.go`, read
+  2026-12-07). Five seconds later its count starts again, but it reacts
+  only to contents it hasn't seen yet: a later rewrite with other contents
+  (another network's DHCP) makes it write its own again, while the same
+  contents written again are ignored until tailscaled restarts. A
+  station left with NetworkManager's file has internet and Tailscale up and
+  still doesn't resolve the name: IBP Requests and IBP Packages show
+  Firefox's "Hmm. We're having trouble finding that site", the IBP server
+  chip says "Not reachable", the log upload fails at the mount and shippy
+  can't reach the server, while the Book Portal works. Check with `grep
+  nameserver /etc/resolv.conf`: when it says `100.100.100.100` the station
+  has recovered and needs nothing; otherwise `journalctl -u tailscaled |
+  grep trample` shows the overwrites, and `sudo systemctl restart
+  tailscaled`, or a restart of the station, puts it back. `ibp-frodo` and
+  `ibp-bilbo` resolve it
   (their shippy reaches the server by it since 2026-12-03). A station not on
   the tailnet can set the LAN address in `apps.conf` (above).
   (`http://ibp-server.local/` also works on the LAN where mDNS does; the
