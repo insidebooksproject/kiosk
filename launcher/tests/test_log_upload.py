@@ -225,15 +225,31 @@ def test_everything_copied_exits_0(station: Station) -> None:
     assert (station.share / "journal" / station.day_file().name).exists()
 
 
+LEFTOVERS = ("journal.tmp", "cursor.new", "failed-units.tmp")
+
+
 def test_a_killed_runs_temporary_files_go_at_the_next_run(station: Station) -> None:
-    """Even one with nothing new to write, which never makes them itself."""
-    leftovers = [station.state / name
-                 for name in ("journal.tmp", "cursor.new", "failed-units.tmp")]
+    """Even one that never makes them itself: nothing new in the journal, and
+    no failed-units list (systemctl fails), so nothing written over them."""
+    leftovers = [station.state / name for name in LEFTOVERS]
     for path in leftovers:
         path.write_text("left by a killed run\n")
     station.journal()
+    (station.root / "bin" / "systemctl").write_text("#!/bin/sh\nexit 1\n")
 
     result = station.run()
 
     assert result.returncode == 0, result.stderr
+    assert [path for path in leftovers if path.exists()] == []
+
+
+def test_the_temporary_files_go_even_when_the_spool_cannot_be_made(station: Station) -> None:
+    leftovers = [station.state / name for name in LEFTOVERS]
+    for path in leftovers:
+        path.write_text("left by a killed run\n")
+    (station.state / "journal").write_text("not a folder\n")
+
+    result = station.run()
+
+    assert "cannot create" in result.stderr
     assert [path for path in leftovers if path.exists()] == []
