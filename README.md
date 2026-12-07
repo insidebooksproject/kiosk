@@ -44,10 +44,10 @@ It asks for anything required and unset:
 | `KIOSK_SITE_WIFI_SSID`, `KIOSK_SITE_WIFI_PSK` | optional, not asked for: a second Wi-Fi saved as `ibp-site-wifi` (IBP's network, when building at home) |
 | `KIOSK_ADMIN_PASSWORD` | password for `ibp` (sudo, console) |
 | `KIOSK_SSH_KEYS` | `authorized_keys` for `ibp`; default `~/.ssh/id_ed25519.pub` |
-| `KIOSK_TAILSCALE_AUTHKEY` | optional auth key: joins the tailnet as the hostname on first boot, then the key file is deleted. Use the IBP tailnet's station key (Bitwarden `tailscale insidebooksproject`, field `auth-key-station`) |
+| `KIOSK_TAILSCALE_AUTHKEY` | auth key: joins the tailnet as the hostname on first boot, then the key file is deleted. Use the IBP tailnet's station key (Bitwarden `tailscale insidebooksproject`, field `auth-key-station`). Optional for the build, but every station needs it: the station reaches ibp-server only by its tailnet name, so without it IBP Requests, IBP Packages and the IBP server chip fail, even on IBP's LAN, and so do the shipping tiles and the log upload when their config names the server that way (the real one does). A station left off the tailnet needs the LAN address in `/etc/ibp-kiosk/apps.conf` (`docs/apps.md`, "Tiles") and in its shipping config and log share |
 | `KIOSK_UPDATE_BRANCH` | optional, not asked for: the branch the station updates itself from at boot (default `deploy`; empty turns updates off) |
 | `KIOSK_SHIPPY_CONFIG` | the `config.ini` that shippy and shippy-gui share (Ship Individual, Ship Bulk, Ship Manual; `docs/apps.md`). The old `KIOSK_SHIPPY_GUI_CONFIG` is used in its place, with a warning, only when this is unset or empty, and ignored otherwise |
-| `KIOSK_LOG_SHARE`, `KIOSK_LOG_USER`, `KIOSK_LOG_PASSWORD` | the machine's Samba log share on ibp-server (`//host/share`) |
+| `KIOSK_LOG_SHARE`, `KIOSK_LOG_USER`, `KIOSK_LOG_PASSWORD` | the machine's Samba log share on ibp-server (`//host/share`), by the server's tailnet name: `//ibp-server.tail9e3f62.ts.net/ibp-logs-<station>` (`docs/apps.md`, "Log upload") |
 
 For these two an empty answer leaves that file out; it can be
 added later by rerunning `setup.sh` with a secrets directory.

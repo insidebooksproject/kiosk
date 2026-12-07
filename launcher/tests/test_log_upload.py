@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import socket
 import subprocess
@@ -253,3 +254,49 @@ def test_the_temporary_files_go_even_when_the_spool_cannot_be_made(station: Stat
 
     assert "cannot create" in result.stderr
     assert [path for path in leftovers if path.exists()] == []
+
+
+DOCS = Path(__file__).resolve().parents[2] / "docs/apps.md"
+TAILNET_SHARE = "//ibp-server.tail9e3f62.ts.net/ibp-logs-frodo"
+
+
+def cutover_commands() -> tuple[str, str]:
+    """docs/apps.md's commands moving SHARE to the tailnet name: the edit
+    and the check, without sudo."""
+    text = DOCS.read_text()
+    block = text.split("To move a station whose file names", 1)[1]
+    block = block.split("```sh\n", 1)[1].split("```", 1)[0]
+    edit, check = block.strip().splitlines()
+    assert edit.startswith("sudo sed -i ") and check.startswith("sudo sed -n ")
+    return edit.removeprefix("sudo "), check.removeprefix("sudo ")
+
+
+@pytest.mark.parametrize("share_lines", [
+    'SHARE=//192.168.1.156/ibp-logs-frodo',
+    'SHARE="//192.168.1.156/ibp-logs-frodo"',
+    "SHARE='//192.168.1.156/ibp-logs-frodo'",
+    ' SHARE = "//192.168.1.156/ibp-logs-frodo"',
+    '\tSHARE\t=\t"//192.168.1.156/ibp-logs-frodo" ',
+    'SHARE=//server/old\nSHARE =//192.168.1.156/ibp-logs-frodo',
+])
+def test_the_documented_cutover_moves_every_share_the_script_reads(
+        station: Station, share_lines: str) -> None:
+    """Every SHARE the script accepts, not only SHARE= at the line's start:
+    a line the edit skipped would still pass a test upload on IBP's LAN."""
+    conf = Path(station.env["IBP_KIOSK_LOG_UPLOAD_CONF"])
+    conf.write_text(f"{share_lines}\nUSERNAME=station\n"
+                    "PASSWORD=//192.168.1.156/not-a-share\n")
+    edit, check = cutover_commands()
+    path, quoted = "/etc/ibp-kiosk/log-upload.conf", shlex.quote(str(conf))
+
+    subprocess.run([SHELL, "-c", edit.replace(path, quoted)], check=True)
+    shown = subprocess.run([SHELL, "-c", check.replace(path, quoted)],
+                           check=True, capture_output=True, text=True).stdout
+
+    assert TAILNET_SHARE in shown
+    assert "PASSWORD=//192.168.1.156/not-a-share\n" in conf.read_text()
+    station.journal(entry(1, 100))
+    result = station.run()
+    assert result.returncode == 0, result.stderr
+    assert f"to {TAILNET_SHARE}/" in result.stderr
+    assert "192.168.1.156" not in result.stderr

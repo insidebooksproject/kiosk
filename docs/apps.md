@@ -36,8 +36,8 @@ the base system and the apps is in `CLAUDE.md`; the background is in
 | `ibp-kiosk-app` | Runs |
 |---|---|
 | `portal` | `firefox-esr --no-remote --profile ~/.local/share/ibp-kiosk/firefox/portal --name ibp-kiosk-portal https://bookportal.tdcj.texas.gov/BookPortal/protected/dashboard.action` |
-| `requests` | the same with profile `requests`, app_id `ibp-kiosk-requests`, on `http://192.168.1.156/` |
-| `packages` | the same as `requests` (same profile and app_id), on `http://192.168.1.156/packages` |
+| `requests` | the same with profile `requests`, app_id `ibp-kiosk-requests`, on `http://ibp-server.tail9e3f62.ts.net/` |
+| `packages` | the same as `requests` (same profile and app_id), on `http://ibp-server.tail9e3f62.ts.net/packages` |
 | `ship-individual`, `ship-bulk` | foot, maximized, with a title bar, running `shippy --config /home/kiosk/.config/shippy/config.ini individual` / `bulk` (below) |
 | `ship-manual` | `shippy-gui -qwindowtitle "Ship Manual"` (Qt's option; the title bar shows it), from `/home/kiosk/.config/shippy` (it reads `config.ini` from its working directory) |
 | `wifi` | the same terminal running `nmtui` |
@@ -56,7 +56,21 @@ The start pages can be changed without editing the script: an optional
 `/etc/ibp-kiosk/apps.conf` (shell syntax, not installed by default) may set
 `PORTAL_URL`, `REQUESTS_URL`, `PACKAGES_URL` (default: `/packages` under
 `REQUESTS_URL`) and, for `ibp-kiosk-status server`,
-`IBP_SERVER_URL` (default `http://192.168.1.156`).
+`IBP_SERVER_URL` (default `http://ibp-server.tail9e3f62.ts.net`).
+For a station on IBP's LAN that isn't on the tailnet (built without
+`KIOSK_TAILSCALE_AUTHKEY`):
+
+```sh
+REQUESTS_URL=http://192.168.1.156/
+IBP_SERVER_URL=http://192.168.1.156
+```
+
+`apps.conf` wins over the defaults, so a station with one that names the LAN
+address keeps using it after an update moves the defaults; neither the boot
+updater nor `setup.sh` touches the file. To move such a station to the
+tailnet name, delete the lines that name `192.168.1.156` (or the whole file,
+if that's all it holds) and keep any other override. Nothing installs an
+`apps.conf`, and none is recorded on a station (2026-12-07).
 
 ### Browser tiles
 
@@ -68,18 +82,48 @@ The start pages can be changed without editing the script: an optional
   the tiles.
 - **URLs.** The portal's is the predecessor's start page
   (`ibp-book-portal-kiosk`'s `policies.json`), which sends a signed-out
-  volunteer to the login (ID.me). The IBP frontend's is the "App" address in
-  `ops/ibp-server.md` (the meta repo): `http://192.168.1.156/`, LAN and tailnet
-  only, the same server address `shippy`'s `sample.ini` uses. On the IBP
-  tailnet (since 2026-11-26) the server is `http://ibp-server/` or
-  `http://100.92.207.121/`; the defaults still use the LAN address. The Pi's LAN
-  address is static. (`http://ibp-server.local/` also works where mDNS does;
-  the extension uses that name.)
+  volunteer to the login (ID.me). The IBP frontend's is the server's IBP
+  tailnet name, `http://ibp-server.tail9e3f62.ts.net/` (`100.92.207.121`;
+  since 2026-12-07, before that its LAN address `http://192.168.1.156/`), the
+  same name the stations' shipping config uses. `tag:ibp-station` reaches it
+  on tcp 80, so the tile works on any network the station is on, not only
+  IBP's LAN; it needs Tailscale up (the boot's `ibp-kiosk-tailscale-up`).
+  The LAN address is not reserved on IBP's router (`ops/ibp-server.md` in
+  the meta repo). The name resolves through Tailscale's DNS (MagicDNS):
+  `tailscale up` accepts the tailnet's DNS by default, and with no
+  systemd-resolved on the station tailscaled writes `/etc/resolv.conf`
+  itself (nameserver `100.100.100.100`; its "direct" mode, as NetworkManager
+  here doesn't use systemd-resolved). When NetworkManager overwrites the
+  file (a Wi-Fi switch, a DHCP renewal), tailscaled notices (inotify) and
+  writes its own again, but only as a best effort: after 10 overwrites in a
+  row, each less than 5 s after its last rewrite, it logs "no longer attempting
+  to replace it" and leaves the file as it is (`net/dns/direct.go`, read
+  2026-12-07). Five seconds later its count starts again, but it reacts
+  only to contents it hasn't seen yet: a later rewrite with other contents
+  (another network's DHCP) makes it write its own again, while the same
+  contents written again are ignored until tailscaled restarts. A
+  station left with NetworkManager's file has internet and Tailscale up and
+  still doesn't resolve the name: IBP Requests and IBP Packages show
+  Firefox's "Hmm. We're having trouble finding that site", the IBP server
+  chip says "Not reachable", the log upload fails at the mount and shippy
+  can't reach the server, while the Book Portal works. Check with `getent
+  ahostsv4 ibp-server.tail9e3f62.ts.net` (IPv4 only: plain `hosts` may
+  print the tailnet's IPv6 address instead): when it prints
+  `100.92.207.121` the station resolves the name and needs nothing. Otherwise `grep nameserver
+  /etc/resolv.conf` shows whose file it is (tailscaled's says
+  `100.100.100.100`), `journalctl -u tailscaled | grep trample` shows the
+  overwrites, and `sudo systemctl restart tailscaled`, or a restart of the
+  station, puts it back; run `getent` again to confirm. `ibp-frodo` and
+  `ibp-bilbo` resolve it
+  (their shippy reaches the server by it since 2026-12-03). A station not on
+  the tailnet can set the LAN address in `apps.conf` (above).
+  (`http://ibp-server.local/` also works on the LAN where mDNS does; the
+  extension uses that name.)
 - **One `policies.json` for all.** Firefox reads policies system-wide, so
   every tile gets the predecessor's lockdown (no about:config, dev tools,
   other add-ons, `file://` pages or saved passwords; DoH off so
-  `ibp-server.local` resolves; Firefox's own updater off, as Debian's
-  package updates it)
+  `ibp-server.local` and the tailnet name resolve; Firefox's own updater
+  off, as Debian's package updates it)
   and the force-installed IBP Book Portal Scanner extension. The predecessor's
   locked `Homepage` policy is gone: each tile's start page is passed on the
   command line and written to its profile's `user.js` (for Alt+Home).
@@ -116,10 +160,13 @@ The start pages can be changed without editing the script: an optional
   wrapper waits 10 s for it, then ends it, so the new one never says
   "Firefox is already running".
 - **Print server from IBP Requests.** The frontend posts labels from
-  `http://192.168.1.156/` to `http://localhost:40121`. Firefox ESR 153's local
-  network access checks skip private-to-localhost requests by default
-  (`network.lna.local-network-to-localhost.skip-checks`); `ibp-kiosk.js` locks
-  that to true.
+  `http://ibp-server.tail9e3f62.ts.net/` to `http://localhost:40121`. Firefox
+  ESR 153's local network access checks skip private-to-localhost requests
+  by default (`network.lna.local-network-to-localhost.skip-checks`);
+  `ibp-kiosk.js` locks that to true. The tailnet address counts as private:
+  Firefox puts RFC 6598's `100.64.0.0/10` in the private address space with
+  the LAN ranges (`NetAddr::GetIpAddressSpace`, checked in Firefox's source
+  2026-12-07, not on a station).
 - **Low memory** (a machine with under 3 GiB of RAM: the 2 GB Chromebook): one content
   process, no fission, no bfcache, as on the predecessor. `50-apps.sh` copies
   `ibp-kiosk-low-memory.js` to `/etc/firefox-esr/` or removes it.
@@ -303,7 +350,7 @@ don't repeat the label.
 | Check | How | Texts |
 |---|---|---|
 | `network` | `nmcli -t -f TYPE,STATE device`, the SSID from `nmcli device wifi list --rescan no`, `nmcli networking connectivity` | "Wi-Fi Vesper", "Cable", "Wi-Fi Vesper, but no internet" (connectivity none/limited/portal), "Not connected" |
-| `server` | `GET http://192.168.1.156/api/health` (3 s connect, 4 s total) | "OK", "Not reachable", "Database problem" (503), "Error (N)" |
+| `server` | `GET http://ibp-server.tail9e3f62.ts.net/api/health` (3 s connect, 4 s total; a station off the tailnet shows "Not reachable") | "OK", "Not reachable", "Database problem" (503), "Error (N)" |
 | `printer-shipping` | sysfs only: each `/sys/class/usbmisc/lp*` whose `device/ieee1284_id` has `MDL:PM2411BT` (or `MODEL:`, any case) or whose USB device is `2e3c:5760`; then whether `/dev/usb/lpN` exists and is read-write for the caller (`access()`, no open). Falls back to `/sys/bus/usb/devices` for a printer not bound to usblp | "Ready (BOB)" / "(BETTY)" by serial, "Plugged in, but not allowed (udev rule missing?)", "Plugged in, but not detected (try replugging it)", "Not plugged in" |
 | `printer-package` | `GET http://localhost:40121/health` (the print server's own discovery: a usable label printer queue) | "Ready", "Not plugged in", "Problem (see the print server log)", "Print server not running" |
 | `printers` | both checks above; the strip's one printer chip. A problem when either check fails with anything but "Not plugged in", or when neither printer is ready | "Shipping printer ready (BOB)", "Package printer ready", "Shipping printer ready (BOB), package printer ready", "Shipping printer: Plugged in, but not allowed (udev rule missing?)", "Package printer: Print server not running", "Not plugged in" |
@@ -365,17 +412,49 @@ enables the timer only when that file exists (installed from the secret
 `log-upload.conf`, root 0600):
 
 ```
-SHARE=//192.168.1.156/ibp-logs-<station>
+SHARE=//ibp-server.tail9e3f62.ts.net/ibp-logs-<station>
 USERNAME=ibplogs-<station>
 PASSWORD=...
 ```
 
-`192.168.1.156` is ibp-server's LAN address. Its old personal-tailnet
-address `100.119.68.125` (named in older examples, including the comment in
-`ibp-kiosk-log-upload`) is gone since ibp-server moved to the IBP tailnet on
-2026-11-26; there it is `ibp-server` (`100.92.207.121`), which
-`tag:ibp-station` reaches on tcp 445. Pointing stations at it is in the
-workspace's `BACKLOG.md`.
+`ibp-server.tail9e3f62.ts.net` is ibp-server's IBP tailnet name
+(`100.92.207.121`), which `tag:ibp-station` reaches on tcp 445 and its Samba
+allows (`hosts allow` has `100.64.0.0/10`), so the upload works on any
+network, as the start pages do ("Browser tiles", URLs; it needs Tailscale
+up). Use it rather than the LAN address `192.168.1.156` (the examples
+before 2026-12-07), which only works on IBP's LAN and isn't reserved on its
+router. mount.cifs resolves the name with the system resolver, as Firefox
+does. A run while Tailscale is still coming up after boot fails at the mount
+and the files wait for the next run. The share's address lives only in the
+station's `log-upload.conf` (from `KIOSK_LOG_SHARE` at build time); no
+station has one yet (2026-12-07).
+
+An update doesn't change a station's share address: the boot updater runs
+`setup.sh` with no secrets directory, which leaves the installed
+`log-upload.conf` alone, and rerunning `setup.sh` with an old stick's
+secrets puts its `SHARE=` back. To move a station whose file names
+`//192.168.1.156/...` to the tailnet name, change only the address in its
+`SHARE` lines (spaces around the key and `=` allowed, as the script reads
+them), keeping the user, password and any `DOMAIN=`, then print the `SHARE`
+the script will use (its last `SHARE` line):
+
+```sh
+sudo sed -i '/^[[:space:]]*SHARE[[:space:]]*=/s|//192\.168\.1\.156/|//ibp-server.tail9e3f62.ts.net/|' /etc/ibp-kiosk/log-upload.conf
+sudo sed -n 's/^[[:space:]]*SHARE[[:space:]]*=//p' /etc/ibp-kiosk/log-upload.conf | tail -n 1
+```
+
+It must name `//ibp-server.tail9e3f62.ts.net/` before you test the upload:
+on IBP's LAN the old address still works, so a passing run there proves
+nothing. Then run it:
+
+```sh
+sudo systemctl start ibp-kiosk-log-upload.service
+```
+
+and check with `journalctl -u ibp-kiosk-log-upload` that it says
+`copied ... to //ibp-server.tail9e3f62.ts.net/ibp-logs-...`. Rebuild the
+station's stick (or its secrets directory) with the new `KIOSK_LOG_SHARE`
+too, so a later rerun doesn't bring the old address back.
 
 The script reads the file (never sources it; one pair of quotes around a
 value is removed), writes a mount.cifs credentials file in the service's
@@ -612,9 +691,14 @@ Not verified (needs the VM or the hardware):
   policies and prefs under firefox-esr 153 (no restore page or
   safe-mode prompt after SIGTERM/SIGKILL; `--name` as the Wayland app_id;
   `--no-remote` with two profiles), the extension installing in both
-  profiles, label printing from IBP Requests to `localhost:40121`, and the
-  extension's background requests to `http://ibp-server.local` under ESR
-  153's local network access checks.
+  profiles, label printing from IBP Requests (on the tailnet name) to
+  `localhost:40121`, and the extension's background requests to
+  `http://ibp-server.local` under ESR 153's local network access checks.
+- The tailnet name on a station: the IBP Requests and IBP Packages tiles and
+  the IBP server chip (since 2026-12-07; only shippy has used the name on a
+  station), and whether it keeps resolving after the station changes
+  network (tailscaled rewriting the `/etc/resolv.conf` NetworkManager
+  writes, a best effort that can give up: "Browser tiles", URLs).
 - foot: font size on the laptops.
 - shippy-gui (PyPI PySide6): whether it runs natively on Wayland or falls
   back to XWayland (the VM showed it maximized, with its Settings dialog as

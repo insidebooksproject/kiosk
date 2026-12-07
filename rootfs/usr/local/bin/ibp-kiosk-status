@@ -24,9 +24,10 @@ set -u
 
 CONF_DIR=${IBP_KIOSK_CONF_DIR:-/etc/ibp-kiosk}
 # The IBP server. /etc/ibp-kiosk/apps.conf (optional, shell syntax) may set
-# IBP_SERVER_URL; the environment wins over both.
+# IBP_SERVER_URL; the environment wins over both. The default is the server's
+# IBP tailnet name, as for the IBP Requests tile (ibp-kiosk-app).
 env_server_url=${IBP_SERVER_URL:-}
-IBP_SERVER_URL=http://192.168.1.156
+IBP_SERVER_URL=http://ibp-server.tail9e3f62.ts.net
 if [ -r "$CONF_DIR/apps.conf" ]; then
     # shellcheck source=/dev/null
     . "$CONF_DIR/apps.conf"

@@ -7,7 +7,7 @@
 # Windows laptops' "IBP Log Upload" task (robocopy).
 #
 # /etc/ibp-kiosk/log-upload.conf (root 0600), one VAR=value per line:
-#   SHARE=//host/share     e.g. //192.168.1.156/ibp-logs-<station>
+#   SHARE=//host/share     e.g. //ibp-server.tail9e3f62.ts.net/ibp-logs-<station>
 #   USERNAME=...
 #   PASSWORD=...
 #   DOMAIN=...             optional
