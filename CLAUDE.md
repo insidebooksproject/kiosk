@@ -334,9 +334,11 @@ reboot while the updater was still checking took 2 s.
 Seen in that run: while `setup.sh` copies `rootfs/` (before its `chmod`
 loop), `/usr/local/bin` scripts are briefly not executable, so a status
 check that runs then fails with "Permission denied" (once per chip, in one
-of two updates). That has always been so; since the journal export the
-launcher logs it at priority 3, so the digest will see these errors at an
-update.
+of two updates). That had always been so; since the journal export the
+launcher logs it at priority 3, so the digest would see these errors at an
+update. Fixed 2026-12-07 (branch `bugfix/rootfs-atomic-install`): each file
+is installed under a temporary name with its final mode and renamed over
+its target.
 
 The review fixes (the day budget counted in whole entries, the cursor
 moved only past entries written, each copy tried on its own; the launcher
@@ -374,6 +376,26 @@ all the same width, Web Browser alone and centred under IBP Requests, its
 description on one line; arrow keys reach it from the row above and go
 back up to IBP Requests; it opens Firefox's `web` profile on an empty tab
 with the address bar focused, and Home closes it.
+
+The rootfs install by rename (2026-12-07, branch
+`bugfix/rootfs-atomic-install`) was tested in the VM (4 GB, `KIOSK_TEST=1`,
+the web-tile test install, the boot updater following a root-owned bare
+repo in the VM). With a loop running `ibp-kiosk-status update` through
+`subprocess` as fast as it could during a live `setup.sh` run (no secrets
+directory), the old `setup.sh` failed it with "Permission denied" 133
+times in 9609 runs and 144 in 6815; the new one never did, in three runs
+of 6706 to 8621. Boot updates to the branch logged no launcher warning or
+error. A reboot 20 s into the copy of a real `setup.sh`, from a test
+commit that sleeps 1 s after each file: the updater logged that it was
+waiting for the update ("Finishing an update" was on tty8 in the same test
+of the branch's first version), the shutdown waited 24 s while the copy
+and the steps finished (live changes "shutting down; skipped"), recorded
+the update and went on; the status loop ran 40250 times during that copy
+with no failure. A reboot requested in the middle of an unmodified run's
+copy (by a test unit that watched for it) reached the updater 1.6 s later,
+in `50-apps.sh`; it waited, recorded the update and went on. After each:
+no leftover temporary file, every script 0755, the system `running` with
+no failed units.
 
 Known rough edges:
 - A bad or missing Google Maps key makes shippy-gui exit with a Python
