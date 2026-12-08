@@ -95,17 +95,33 @@ apt-get install -y --no-install-recommends $packages tailscale
 # build.sh stages everything owner-only: directories 0755, files 0644,
 # usr/local/bin and usr/sbin/policy-rc.d 0755. A file that needs another mode
 # or owner gets it in the setup.d step that owns it.
-# --remove-destination: a script that is running (ibp-kiosk-update runs this
-# on a live station) keeps its old file rather than have it change under it.
-cp -r --remove-destination --no-preserve=mode,ownership "$KIOSK_SRC/rootfs/." /
-(cd "$KIOSK_SRC/rootfs" && find . -mindepth 1 -type d) | while read -r d; do
+# Each file is written beside its target under a hidden temporary name, with
+# its final mode, then renamed over it: on a live station (ibp-kiosk-update
+# runs this) a file is never missing, partial or not yet executable (the
+# launcher's status checks run from /usr/local/bin all through an update),
+# and a script that is running keeps its old file rather than have it change
+# under it. The name holds this run's pid, so two runs at once never rename
+# each other's half-written file. A run killed between the two steps leaves
+# its temporary file, which nothing reads.
+# The lists are made first, so that a failing find stops this script (in a
+# pipeline only the loop's status would count).
+dirs=$(cd "$KIOSK_SRC/rootfs" && find . -mindepth 1 -type d)
+files=$(cd "$KIOSK_SRC/rootfs" && find . -type f)
+printf '%s\n' "$dirs" | while read -r d; do
+    [ -n "$d" ] || continue
+    mkdir -p "/${d#./}"
     chmod 755 "/${d#./}"
 done
-(cd "$KIOSK_SRC/rootfs" && find . -type f) | while read -r f; do
+printf '%s\n' "$files" | while read -r f; do
+    [ -n "$f" ] || continue
+    f=${f#.}
     case "$f" in
-        ./usr/local/bin/* | ./usr/sbin/policy-rc.d) chmod 755 "/${f#./}" ;;
-        *) chmod 644 "/${f#./}" ;;
+        /usr/local/bin/* | /usr/sbin/policy-rc.d) mode=755 ;;
+        *) mode=644 ;;
     esac
+    tmp="${f%/*}/.${f##*/}.ibp-kiosk-new.$$"
+    install -m "$mode" "$KIOSK_SRC/rootfs$f" "$tmp"
+    mv -fT "$tmp" "$f"
 done
 
 # The launcher (launcher/ibp_kiosk), run with the system python3
