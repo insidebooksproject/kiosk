@@ -427,8 +427,9 @@ before 2026-12-07), which only works on IBP's LAN and isn't reserved on its
 router. mount.cifs resolves the name with the system resolver, as Firefox
 does. A run while Tailscale is still coming up after boot fails at the mount
 and the files wait for the next run. The share's address lives only in the
-station's `log-upload.conf` (from `KIOSK_LOG_SHARE` at build time); no
-station has one yet (2026-12-07).
+station's `log-upload.conf` (from `KIOSK_LOG_SHARE` at build time, or
+staged by hand and installed with `setup.sh <secrets dir>`, as on
+`ibp-frodo` and `ibp-bilbo` on 2026-12-10).
 
 An update doesn't change a station's share address: the boot updater runs
 `setup.sh` with no secrets directory, which leaves the installed
