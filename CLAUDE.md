@@ -451,8 +451,9 @@ laptop's `config.ini`, with `url` set to the server's tailnet name
 (`http://ibp-server.tail9e3f62.ts.net/api`, which it reaches), staged as
 `~/secrets/shippy.ini` and installed by `sudo sh
 /var/lib/ibp-kiosk/update/src/setup.sh ~/secrets` (exit 0; the staged copy
-deleted after). The shipping tiles haven't been tried on it yet, and it has
-no log share (`log-upload.conf`).
+deleted after). The shipping tiles haven't been tried on it yet. Its log
+share (`log-upload.conf`, `ibp-logs-frodo`) was installed the same way on
+2026-12-10, and the first upload reached `ibp-server`.
 
 ### MacBook `ibp-bilbo` (model A1278)
 
@@ -466,8 +467,10 @@ It has the real shipping config since 2026-12-03 (at `a9298c2`), installed
 the same way as `ibp-frodo`'s, from the same file; it reaches the server by
 its tailnet name. Ship Manual bought postage and printed the label on it
 that day, end to end: the first shipment from a station, and the first
-check of the PM-2411-BT on this machine. Ship Individual hasn't been tried,
-and it has no log share. The config it had before (placeholders apart from
+check of the PM-2411-BT on this machine. Ship Individual hasn't been tried.
+Its log share (`log-upload.conf`, `ibp-logs-bilbo`) was installed on
+2026-12-10, and the first upload reached `ibp-server`. The config it had
+before (placeholders apart from
 the Google Maps key, copied from shippy-gui's by the first update with the
 shared config) is next to the new one as `config.ini.bak-20261203-114533`.
 SSH as `ibp` at `100.85.103.58` takes jstarr's pop-os key (from the build)
