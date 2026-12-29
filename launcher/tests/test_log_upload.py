@@ -4,7 +4,8 @@ Not the launcher, but the only test suite here: the script runs under dash
 (the station's /bin/sh) with journalctl, systemctl, mount, mountpoint,
 umount and rsync replaced by the stand-ins below, a folder as the share and
 temporary state and runtime directories. Covers the journal export's day
-budget and the copies; the VM test covers the real commands.
+budget, the warning that names the step a failed export stopped at, and the
+copies; the VM test covers the real commands.
 """
 
 from __future__ import annotations
@@ -24,14 +25,18 @@ import pytest
 SCRIPT = Path(__file__).resolve().parents[2] / "rootfs/usr/local/bin/ibp-kiosk-log-upload"
 SHELL = shutil.which("dash") or "sh"
 
-# journalctl: -F lists the identifiers (one IBP one); -o json prints the
-# entries of $FAKE_JOURNAL after the cursor in --cursor-file, at most -n of
-# them, and saves the last one's cursor there, as journalctl does.
+# journalctl: -F lists the identifiers (one IBP one), or fails for the field
+# in $FAIL_JOURNALCTL_F; -o json prints the entries of $FAKE_JOURNAL after
+# the cursor in --cursor-file, at most -n of them, and saves the last one's
+# cursor there, as journalctl does.
 JOURNALCTL = r'''#!/usr/bin/env python3
 import os, sys
 args = sys.argv[1:]
 if "-F" in args:
-    if args[args.index("-F") + 1] == "SYSLOG_IDENTIFIER":
+    field = args[args.index("-F") + 1]
+    if field == os.environ.get("FAIL_JOURNALCTL_F"):
+        sys.exit("Failed to open the journal (stand-in)\nits second line")
+    if field == "SYSLOG_IDENTIFIER":
         print("ibp-kiosk")
     sys.exit(0)
 n = int(args[args.index("-n") + 1])
@@ -224,6 +229,74 @@ def test_everything_copied_exits_0(station: Station) -> None:
     assert (station.share / "printer-shippy.log").exists()
     assert (station.share / "print-server" / "printer-print-server.log").exists()
     assert (station.share / "journal" / station.day_file().name).exists()
+
+
+GAVE_UP = "journal export failed; going on with the upload"
+
+
+def assert_only_the_export_failed(station: Station, result: subprocess.CompletedProcess[str]) -> None:
+    """Nothing exported, no cursor kept, and the logs copied all the same."""
+    assert result.returncode == 0, result.stderr
+    assert GAVE_UP in result.stderr
+    assert not station.day_file().exists()
+    assert not (station.state / "cursor").is_file()
+    assert (station.share / "printer-shippy.log").read_text() == "printer log\n"
+
+
+def test_a_field_journalctl_cannot_list_is_named_with_its_error(station: Station) -> None:
+    station.journal(entry(1, 100))
+
+    result = station.run(FAIL_JOURNALCTL_F="_SYSTEMD_UNIT")
+
+    assert ("journal export: journalctl -F _SYSTEMD_UNIT failed (exit status 1): "
+            "Failed to open the journal (stand-in)\n") in result.stderr
+    assert "its second line" not in result.stderr
+    assert_only_the_export_failed(station, result)
+
+    again = station.run()
+
+    assert GAVE_UP not in again.stderr
+    assert station.day_file().read_text() == entry(1, 100)
+
+
+def test_a_field_listing_that_runs_out_of_time_is_named(station: Station) -> None:
+    station.journal(entry(1, 100))
+    # timeout SECONDS COMMAND...: out of time (124) listing UNIT, else no limit.
+    stub = station.root / "bin" / "timeout"
+    stub.write_text('#!/bin/sh\ncase "$*" in\n*" journalctl -q -F UNIT") exit 124 ;;\nesac\n'
+                    'shift\nexec "$@"\n')
+    stub.chmod(0o755)
+
+    result = station.run()
+
+    assert "journal export: journalctl -F UNIT timed out (30 s)\n" in result.stderr
+    assert_only_the_export_failed(station, result)
+
+
+@pytest.mark.parametrize(("in_the_way", "warning"), [
+    ("cursor", "could not copy {state}/cursor to {run}/cursor"),
+    ("journal.tmp", "could not add the new entries to {state}/journal.tmp"),
+])
+def test_a_step_that_fails_is_named_and_its_entries_wait(
+    station: Station, in_the_way: str, warning: str
+) -> None:
+    """A folder where the step expects a file: the export stops there."""
+    station.journal(entry(1, 100))
+    path = station.state / in_the_way
+    path.mkdir()
+    warning = warning.format(state=station.state, run=station.root / "run")
+
+    result = station.run()
+
+    assert f"journal export: {warning}\n" in result.stderr
+    assert_only_the_export_failed(station, result)
+
+    path.rmdir()
+    again = station.run()
+
+    assert GAVE_UP not in again.stderr
+    assert station.day_file().read_text() == entry(1, 100)
+    assert station.cursor() == "s=abc;i=1"
 
 
 LEFTOVERS = ("journal.tmp", "cursor.new", "failed-units.tmp")
