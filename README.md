@@ -192,7 +192,8 @@ labwc exits and getty starts over.
 
 ## Testing in a VM
 
-Needs `qemu-system-x86` and `ovmf`.
+Needs `qemu-system-x86` and `ovmf` (Debian), or `qemu-base` and `edk2-ovmf`
+(Arch).
 
 ```sh
 KIOSK_TEST=1 ./build.sh

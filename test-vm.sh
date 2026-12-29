@@ -28,7 +28,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 vm=build/vm
-ovmf=/usr/share/OVMF
 mkdir -p "$vm"
 
 mode=boot mem=4G iso="" two=""
@@ -78,12 +77,30 @@ if [ "$mode" = install ]; then
                -device nvme,drive=disk2,serial=ibpkiosk2)
     fi
 fi
+
+# The UEFI firmware (4 MB build): Debian's ovmf package, else Arch's
+# edk2-ovmf.
+ovmf_code="" ovmf_vars=""
+for pair in \
+    "/usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_VARS_4M.fd" \
+    "/usr/share/edk2/x64/OVMF_CODE.4m.fd /usr/share/edk2/x64/OVMF_VARS.4m.fd"; do
+    read -r code vars <<<"$pair"
+    if [ -f "$code" ] && [ -f "$vars" ]; then
+        ovmf_code=$code ovmf_vars=$vars
+        break
+    fi
+done
+[ -n "$ovmf_code" ] || {
+    echo "no UEFI firmware found (Debian: ovmf; Arch: edk2-ovmf)" >&2
+    exit 1
+}
+
 [ -f "$vm/disk.img" ] || truncate -s 16G "$vm/disk.img"
-[ -f "$vm/vars.fd" ] || cp "$ovmf/OVMF_VARS_4M.fd" "$vm/vars.fd"
+[ -f "$vm/vars.fd" ] || cp "$ovmf_vars" "$vm/vars.fd"
 
 exec qemu-system-x86_64 \
     -machine q35,accel=kvm -cpu host -smp 2 -m "$mem" \
-    -drive "if=pflash,format=raw,readonly=on,file=$ovmf/OVMF_CODE_4M.fd" \
+    -drive "if=pflash,format=raw,readonly=on,file=$ovmf_code" \
     -drive "if=pflash,format=raw,file=$vm/vars.fd" \
     -device qemu-xhci -device usb-kbd -device usb-tablet \
     -device "${VM_VIDEO:-VGA}" \
