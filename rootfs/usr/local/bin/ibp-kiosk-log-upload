@@ -307,7 +307,10 @@ export_failed_units() {
         warn "failed units: could not list them"
         return 1
     }
-    now=$(date -u '+%s%6N %Y-%m-%d') || return 1
+    now=$(date -u '+%s%6N %Y-%m-%d') || {
+        warn "failed units: could not read the time"
+        return 1
+    }
     stamp=${now% *}
     file=$SPOOL/failed-units-${now#* }.jsonl
     host=$(json_escape "$(uname -n)")
@@ -321,8 +324,14 @@ export_failed_units() {
                     "$start" "$unit" "$field" "$unit" || exit 1
             done
         fi
-    } >"$tmp" || return 1
-    mv "$tmp" "$file" || return 1
+    } >"$tmp" || {
+        warn "failed units: could not write the list to $tmp"
+        return 1
+    }
+    mv "$tmp" "$file" || {
+        warn "failed units: could not rename $tmp to $file"
+        return 1
+    }
 }
 
 # ----------------------------------------------------------------- main

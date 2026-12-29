@@ -299,6 +299,21 @@ def test_a_step_that_fails_is_named_and_its_entries_wait(
     assert station.cursor() == "s=abc;i=1"
 
 
+def test_a_failed_units_step_that_fails_is_named(station: Station) -> None:
+    station.journal(entry(1, 100))
+    tmp = station.state / "failed-units.tmp"
+    tmp.mkdir()
+
+    result = station.run()
+
+    assert result.returncode == 0, result.stderr
+    assert f"failed units: could not write the list to {tmp}\n" in result.stderr
+    assert "failed-units export failed; going on with the upload" in result.stderr
+    # The journal's entries and the logs are exported and copied all the same.
+    assert (station.share / "journal" / station.day_file().name).read_text() == entry(1, 100)
+    assert (station.share / "printer-shippy.log").read_text() == "printer log\n"
+
+
 LEFTOVERS = ("journal.tmp", "cursor.new", "failed-units.tmp")
 
 
