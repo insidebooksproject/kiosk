@@ -273,6 +273,20 @@ def test_a_field_listing_that_runs_out_of_time_is_named(station: Station) -> Non
     assert_only_the_export_failed(station, result)
 
 
+def test_a_field_listing_is_named_when_its_errors_have_nowhere_to_go(station: Station) -> None:
+    """A folder where journalctl's stderr is kept: the listing fails, and says so."""
+    station.journal(entry(1, 100))
+    (station.root / "run" / "journal.err").mkdir(parents=True)
+
+    result = station.run()
+
+    # The shell's own status for the failed redirection: 2 in dash, 1 in bash.
+    assert ("journal export: journalctl -F SYSLOG_IDENTIFIER failed (exit status "
+            in result.stderr)
+    assert GAVE_UP in result.stderr
+    assert not station.day_file().exists()
+
+
 @pytest.mark.parametrize(("in_the_way", "warning"), [
     ("cursor", "could not copy {state}/cursor to {run}/cursor"),
     ("journal.tmp", "could not add the new entries to {state}/journal.tmp"),

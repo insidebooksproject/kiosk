@@ -111,7 +111,9 @@ ibp_matches() {
             warn "journal export: journalctl -F $field timed out (30 s)"
             return 1
         elif [ "$status" -ne 0 ]; then
-            err=$(head -n 1 "$RUN/journal.err")
+            # In the caller's $(...), where dash has set -e on again: a
+            # journal.err that can't be read must not end this unsaid.
+            err=$(head -n 1 "$RUN/journal.err") || err=
             warn "journal export: journalctl -F $field failed (exit status $status)${err:+: $err}"
             return 1
         fi
