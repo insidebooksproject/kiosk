@@ -534,8 +534,9 @@ What it doesn't break:
   timed out (30 s)` or `... failed (exit status N): <journalctl's first
   line>` for the list of a field's values, and `journal export: could
   not ...` with the file for the other steps (`failed units: could not
-  ...` for that list). What the failing command itself printed stays in
-  the station's journal at info. A cursor journalctl refuses is
+  ...` for that list). What the other failing commands themselves printed
+  stays in the station's journal at info; of what journalctl printed, only
+  that first line is kept. A cursor journalctl refuses is
   deleted, and the next run starts again from the newest entries (some
   entries may then be exported twice).
 - **No network, or the share can't be reached:** the files stay in
