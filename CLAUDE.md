@@ -204,6 +204,10 @@ change to `setup.sh` or a `setup.d` step with a reboot during a real
   worktree under `.claude/worktrees/`.
 - Shell is POSIX `sh` on the target (`setup.sh`, `setup.d`, `rootfs` scripts)
   and passes `shellcheck`. `build.sh` and `test-vm.sh` may use bash.
+- Test a station in the QEMU VM (`test-vm.sh`: headless, VNC and SSH on
+  localhost only), never in a privileged container running systemd as
+  init: on 2026-12-29 one took over the workstation's display and console
+  and forced a restart.
 
 ## State
 
@@ -396,6 +400,19 @@ copy (by a test unit that watched for it) reached the updater 1.6 s later,
 in `50-apps.sh`; it waited, recorded the update and went on. After each:
 no leftover temporary file, every script 0755, the system `running` with
 no failed units.
+
+The journal export's cause lines (`bugfix/journal-export-cause`: every
+failing step of the journal and failed-units exports warns with what
+failed, before the generic "journal export failed" line) were tested in
+the VM 2026-12-29 at `cc88a84` (4 GB, the 2026-11-26 test install through
+a qcow2 overlay, Debian 13.8, dash 0.5.12-12, dummy credentials, no log
+share, so every run ended at the mount). The VM updated itself from
+`201d796` through `ibp-kiosk-update` and rebooted into the session with
+no failed units. Under the unit: a normal run exported a test warning; a
+`journalctl -F` made to exit 3 logged `journal export: journalctl -F
+SYSLOG_IDENTIFIER failed (exit status 3): ...` at priority 4 before the
+generic line; one made to hang logged `... timed out (30 s)` after 30 s;
+and the next run exported both cause lines and both generic lines.
 
 Known rough edges:
 - A bad or missing Google Maps key makes shippy-gui exit with a Python
