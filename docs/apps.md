@@ -529,7 +529,14 @@ What it doesn't break:
 
 - **The export fails** (journalctl or systemctl errors, a full disk): a
   warning in the journal (`<4>`, so the next export carries it), and the
-  label-printer logs are copied as before. A cursor journalctl refuses is
+  label-printer logs are copied as before. A second warning, just before
+  it, names the step that failed: `journal export: journalctl -F <field>
+  timed out (30 s)` or `... failed (exit status N): <journalctl's first
+  line>` for the list of a field's values, and `journal export: could
+  not ...` with the file for the other steps (`failed units: could not
+  ...` for that list). What the other failing commands themselves printed
+  stays in the station's journal at info; of what journalctl printed, only
+  that first line is kept. A cursor journalctl refuses is
   deleted, and the next run starts again from the newest entries (some
   entries may then be exported twice).
 - **No network, or the share can't be reached:** the files stay in
@@ -552,7 +559,7 @@ are deleted after 30 days, copied or not. The unit's `TimeoutStartSec` went
 from 10 to 20 minutes for the extra steps (each has its own `timeout`).
 `launcher/tests/test_log_upload.py` runs the script under dash with
 stand-ins for journalctl, systemctl, mount and rsync (the day budget, the
-run limit, the copies).
+run limit, the warning that names a failed step, the copies).
 
 What the export finds depends on the priority an entry is logged at. A
 service's or `systemd-cat`'s output is logged at info unless a line starts

@@ -93,15 +93,30 @@ size_of() {
 
 # --------------------------------------------------------- journal export
 # These functions run in a condition (`f || warn ...`), where set -e is off:
-# every step that can fail says `|| return 1`.
+# every step that can fail says `|| return 1`, after a warning that names
+# the step, so the export that follows says why this one failed.
 
 # FIELD=value, one per line, for every value of the match fields that
 # starts with "ibp-": the IBP units (system and user), the identifiers
 # ibp-kiosk (the session: labwc, the launcher) and ibp-kiosk-app, and the
-# messages systemd writes about those units.
+# messages systemd writes about those units. A field journalctl can't list
+# fails with a warning that names it: out of time (timeout's 124), or
+# journalctl's own first line.
 ibp_matches() {
     for field in $MATCH_FIELDS; do
-        values=$(timeout 30 journalctl -q -F "$field") || return 1
+        status=0
+        values=$(timeout 30 journalctl -q -F "$field" 2>"$RUN/journal.err") ||
+            status=$?
+        if [ "$status" -eq 124 ]; then
+            warn "journal export: journalctl -F $field timed out (30 s)"
+            return 1
+        elif [ "$status" -ne 0 ]; then
+            # In the caller's $(...), where dash has set -e on again: a
+            # journal.err that can't be read must not end this unsaid.
+            err=$(head -n 1 "$RUN/journal.err") || err=
+            warn "journal export: journalctl -F $field failed (exit status $status)${err:+: $err}"
+            return 1
+        fi
         printf '%s\n' "$values" | sed -n "/^ibp-/s/^/$field=/p"
     done
 }
@@ -133,12 +148,16 @@ lines_that_fit() {
 # entries again: whole lines, with the same __CURSOR.
 export_journal() {
     day=$SPOOL/journal-$(date -u +%Y-%m-%d).jsonl
-    used=$(size_of "$day") || return 1
+    used=$(size_of "$day") || {
+        warn "journal export: could not read the size of $day"
+        return 1
+    }
     room=$((MAX_DAY_BYTES - used))
     if [ "$room" -le 0 ]; then
         warn "journal export: over $MAX_DAY_BYTES bytes today; the rest waits in the journal until tomorrow"
         return 0
     fi
+    # It has warned with the field and the cause.
     matches=$(ibp_matches) || return 1
     set --
     while IFS= read -r match; do
@@ -154,7 +173,10 @@ EOF
     rm -f "$RUN/cursor" "$RUN/journal.jsonl" "$RUN/journal.err" \
         "$RUN/journal.fit" "$RUN/journal.skip"
     if [ -s "$STATE/cursor" ]; then
-        cp "$STATE/cursor" "$RUN/cursor" || return 1
+        cp "$STATE/cursor" "$RUN/cursor" || {
+            warn "journal export: could not copy $STATE/cursor to $RUN/cursor"
+            return 1
+        }
     fi
     # With a cursor, -n is the first MAX_ENTRIES after it; without one (the
     # first run), the newest MAX_ENTRIES. Fields over 4096 bytes come out
@@ -175,9 +197,18 @@ EOF
         return 1
     fi
     [ -s "$RUN/journal.jsonl" ] || return 0
-    lines_that_fit "$RUN/journal.jsonl" "$room" >"$RUN/journal.fit" || return 1
-    got=$(wc -l <"$RUN/journal.jsonl") || return 1
-    fit=$(wc -l <"$RUN/journal.fit") || return 1
+    lines_that_fit "$RUN/journal.jsonl" "$room" >"$RUN/journal.fit" || {
+        warn "journal export: could not write the entries that fit to $RUN/journal.fit"
+        return 1
+    }
+    got=$(wc -l <"$RUN/journal.jsonl") || {
+        warn "journal export: could not count the entries in $RUN/journal.jsonl"
+        return 1
+    }
+    fit=$(wc -l <"$RUN/journal.fit") || {
+        warn "journal export: could not count the entries in $RUN/journal.fit"
+        return 1
+    }
     if [ "$fit" -lt "$got" ]; then
         if [ "$fit" -gt 0 ]; then
             # journalctl's cursor is past the entries left out: keep the
@@ -187,7 +218,10 @@ EOF
         elif [ "$used" -eq 0 ]; then
             # One entry over a whole day's budget would hold every later
             # one back for good, so it is left out.
-            head -n 1 "$RUN/journal.jsonl" >"$RUN/journal.skip" || return 1
+            head -n 1 "$RUN/journal.jsonl" >"$RUN/journal.skip" || {
+                warn "journal export: could not write the entry left out to $RUN/journal.skip"
+                return 1
+            }
             last=$RUN/journal.skip
             warn "journal export: left out an entry over $MAX_DAY_BYTES bytes"
         else
@@ -200,7 +234,10 @@ EOF
                 warn "journal export: no __CURSOR in journalctl's output"
                 return 1
             fi
-            printf '%s\n' "$cursor" >"$RUN/cursor" || return 1
+            printf '%s\n' "$cursor" >"$RUN/cursor" || {
+                warn "journal export: could not write the cursor to $RUN/cursor"
+                return 1
+            }
         else
             rm -f "$RUN/cursor" # Nothing written: the saved cursor stays.
         fi
@@ -211,14 +248,29 @@ EOF
         tmp=$STATE/journal.tmp
         rm -f "$tmp"
         if [ -f "$day" ]; then
-            cp "$day" "$tmp" || return 1
+            cp "$day" "$tmp" || {
+                warn "journal export: could not copy $day to $tmp"
+                return 1
+            }
         fi
-        cat "$RUN/journal.fit" >>"$tmp" || return 1
-        mv "$tmp" "$day" || return 1
+        cat "$RUN/journal.fit" >>"$tmp" || {
+            warn "journal export: could not add the new entries to $tmp"
+            return 1
+        }
+        mv "$tmp" "$day" || {
+            warn "journal export: could not rename $tmp to $day"
+            return 1
+        }
     fi
     if [ -s "$RUN/cursor" ]; then
-        cp "$RUN/cursor" "$STATE/cursor.new" || return 1
-        mv "$STATE/cursor.new" "$STATE/cursor" || return 1
+        cp "$RUN/cursor" "$STATE/cursor.new" || {
+            warn "journal export: could not copy $RUN/cursor to $STATE/cursor.new"
+            return 1
+        }
+        mv "$STATE/cursor.new" "$STATE/cursor" || {
+            warn "journal export: could not rename $STATE/cursor.new to $STATE/cursor"
+            return 1
+        }
     fi
 }
 
@@ -257,7 +309,10 @@ export_failed_units() {
         warn "failed units: could not list them"
         return 1
     }
-    now=$(date -u '+%s%6N %Y-%m-%d') || return 1
+    now=$(date -u '+%s%6N %Y-%m-%d') || {
+        warn "failed units: could not read the time"
+        return 1
+    }
     stamp=${now% *}
     file=$SPOOL/failed-units-${now#* }.jsonl
     host=$(json_escape "$(uname -n)")
@@ -271,8 +326,14 @@ export_failed_units() {
                     "$start" "$unit" "$field" "$unit" || exit 1
             done
         fi
-    } >"$tmp" || return 1
-    mv "$tmp" "$file" || return 1
+    } >"$tmp" || {
+        warn "failed units: could not write the list to $tmp"
+        return 1
+    }
+    mv "$tmp" "$file" || {
+        warn "failed units: could not rename $tmp to $file"
+        return 1
+    }
 }
 
 # ----------------------------------------------------------------- main
